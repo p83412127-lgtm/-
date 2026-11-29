@@ -12,7 +12,7 @@ var SH_STATE = "作答狀態";
 
 var EVM_OPTS = {
   E: ["1", "2", "3", "4"],
-  V: ["1", "2", "3", "4", "5", "VT"],
+  V: ["1", "2", "3", "4", "5", "T", "A"],
   M: ["1", "2", "3", "4", "5", "6"]
 };
 var EVM_KEYS = ["E", "V", "M"];
@@ -134,12 +134,18 @@ function windowState_() {
   if (b && n > b) return { ok: false, why: "作答時間已結束（" + Utilities.formatDate(b, tz, "yyyy/MM/dd HH:mm") + " 截止）" };
   return { ok: true };
 }
+/* 名單那一列的學號是「空白」或含 TEMP 的臨時學號 → 只比對姓名（該學生還沒有正式學號）。
+   其他列照舊：學號＋姓名都要對得上。逐列判斷，不會因為別人有學號就把他擋掉。 */
+function looseId_(x) {
+  var v = s_(x);
+  return v === "" || /TEMP/i.test(v);
+}
 function matchRoster_(id, name) {
   var r = roster_();
   if (!r.length) return { ok: false, why: "「班級名單」分頁是空的，請先貼上名單" };
   for (var i = 0; i < r.length; i++) {
     if (r[i].name !== name) continue;
-    if (r[i].id === "") return { ok: true, cls: r[i].cls, loose: true };
+    if (looseId_(r[i].id)) return { ok: true, cls: r[i].cls, loose: true };
     if (r[i].id === id) return { ok: true, cls: r[i].cls, loose: false };
     return { ok: false, why: "學號與姓名對不上名單，請確認" };
   }
@@ -443,16 +449,10 @@ function apiStats_() {
     });
   });
   var sc = scoreConf_();
-  var scores = rows.map(function (r) {
-    return {
-      id: r.id, name: r.name, time: r.time,
-      score: Number(r.score || 0), cellsRight: Number(r.cellsRight || 0),
-      cellsTotal: Number(r.cellsTotal || 0), right: Number(r.right || 0), total: Number(r.total || 0)
-    };
-  }).sort(function (x, y) { return y.score - x.score; });
+  /* 個人總分不送到網頁（避免老師頁出現姓名與分數），只回平均。分數在試算表看。 */
   var sum = 0;
-  scores.forEach(function (x) { sum += x.score; });
-  var avg = scores.length ? Math.round(sum / scores.length * 10) / 10 : 0;
+  rows.forEach(function (r) { sum += Number(r.score || 0); });
+  var avg = rows.length ? Math.round(sum / rows.length * 10) / 10 : 0;
 
   var done = {}, allRight = 0, someWrong = 0;
   rows.forEach(function (r) {
@@ -480,7 +480,7 @@ function apiStats_() {
   return {
     ok: true, n: rows.length, allRight: allRight, someWrong: someWrong,
     rosterN: rosterN, rosterIdFilled: idFilled, missing: missing, perQ: perQ,
-    cells: cells, scores: scores, avg: avg,
+    cells: cells, avg: avg,
     scoring: { base: sc.base, per: sc.per },
     mode: mode_(), states: open,
     conf: {
@@ -492,8 +492,17 @@ function apiStats_() {
   };
 }
 
+/* 老師頁「題目與答案」只列這次設定會抽到的題（依抽題類別過濾），不列其他類別 */
 function apiBank_() {
-  return { ok: true, items: bank_() };
+  var c = conf_(), b = bank_();
+  var cats = s_(c["抽題類別"]).split(/[,，]/).map(s_).filter(function (x) { return x !== ""; });
+  var pool = b.filter(function (x) { return !cats.length || cats.indexOf(x.cat) >= 0; });
+  var n = parseInt(s_(c["抽題數"]), 10);
+  if (!n || n < 1) n = 5;
+  return {
+    ok: true, items: pool, poolN: pool.length,
+    pick: Math.min(n, pool.length), cats: cats.join("、") || "全部類別"
+  };
 }
 
 /***** 入口 *****/
