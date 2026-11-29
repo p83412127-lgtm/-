@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>神經系統練習</title>
+<title>11/30小考</title>
 <style>
 :root{--acc:#9c7e7a;--gray:#4a4744;--light:#efe9e4;--line:#d8cfc7;--ok:#7d8f7a;--bad:#a8686a}
 *{box-sizing:border-box}
@@ -78,8 +78,8 @@ svg{width:100%;height:auto;display:block}
 </head>
 <body>
 <header>
-<h1 id="ttl">神經系統練習</h1>
-<div class="sub" id="sub">每人題目順序不同；答案由老師在課堂上公布</div>
+<h1 id="ttl">11/30小考</h1>
+<div class="sub" id="sub"></div>
 </header>
 <main>
 <div id="flagBox"></div>
@@ -723,12 +723,20 @@ el("bankBtn").onclick = loadBank;
 el("nextBtn").onclick = function(){ reveal = Math.min(BANK.length, reveal+1); renderBank(); };
 el("resetBtn").onclick = function(){ reveal = 0; renderBank(); };
 
+/* 標題一律讀「設定」分頁的「測驗名稱」那一格 */
+function loadTitle(){
+api({action:"mode"}).then(function(d){
+if(d && d.ok && d.title){ el("ttl").textContent = d.title; document.title = d.title; }
+}, function(){});
+}
+
 function applyMode(){
 var teacher = (location.hash === "#teacher");
 el("tabsBar").className = teacher ? "tabs" : "tabs hide";
 if(teacher){
 el("viewS").className = "hide";
 el("tabA").click();
+loadTitle();
 loadStats();
 } else {
 el("viewS").className = "";
