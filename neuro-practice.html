@@ -30,9 +30,8 @@ input[type=text]{width:100%;padding:8px;border:1px solid var(--line);border-radi
 .evm{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
 .evm .box{flex:1;min-width:150px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#faf7f4}
 .evm .box.done{border-color:var(--acc);background:var(--light)}
-.evm .ttl{font-weight:bold;font-size:16px;color:var(--acc);margin-bottom:2px}
+.evm .ttl{font-weight:bold;font-size:16px;color:var(--acc);margin-bottom:6px}
 .evm .ttl b{font-size:20px}
-.evm .hint{font-size:13px;color:#777;margin-bottom:6px}
 .evm select{width:100%;padding:12px 10px;font-size:19px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--gray);min-height:50px}
 .evm select:disabled{opacity:.85}
 .btn{background:var(--acc);color:#fff;border:0;border-radius:8px;padding:9px 18px;font-size:16px;cursor:pointer;margin-top:10px}
@@ -299,7 +298,6 @@ h += '<div class="note" style="margin-top:8px">E、V、M 三格都要選，才�
 EVM_KEYS.forEach(function(k){
 h += '<div class="box" id="box_'+i+'_'+k+'">'+
 '<div class="ttl"><b>'+k+'</b>　'+EVM_LABEL[k]+'</div>'+
-'<div class="hint">'+(k==="V"?"插管選 T、失語選 A":"請選一個分數")+'</div>'+
 '<select data-i="'+i+'" data-k="'+k+'"><option value="">請選擇</option>'+
 o[k].map(function(v){ return '<option value="'+esc(v)+'">'+esc(v)+'</option>'; }).join('')+
 '</select></div>';
