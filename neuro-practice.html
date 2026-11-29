@@ -635,7 +635,7 @@ a.click();
 function renderBank(){
 var h = "";
 BANK.forEach(function(q,i){
-h += '<div class="card"><h2><span>'+esc(q.no)+'</span> <span class="note">'+esc(q.cat)+'／'+esc(q.lvl)+'</span></h2>'+
+h += '<div class="card"><h2><span>'+esc(q.no)+'</span> <span class="note">'+esc(q.cat)+'</span></h2>'+
 '<div class="case">'+esc(q.q)+'</div>';
 if(!q.evm){
 h += q.opts.map(function(t,j){ return '<div style="margin:6px 0">'+LET[j]+'. '+esc(t)+'</div>'; }).join('');
