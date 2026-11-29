@@ -362,7 +362,7 @@ function mineText(i){
 var q = QS[i];
 if(q.evm){
 var p = picked[i];
-return EVM_KEYS.map(function(k){ return k + (p[k] || "?"); }).join(" ");
+return EVM_KEYS.map(function(k){ return k + "=" + (p[k] || "?"); }).join(" ");
 }
 var a = mine(i);
 return a.length ? a.join("＋") : "未答";
@@ -528,7 +528,7 @@ h += '<div class="card"><h2><span>'+esc(q.no)+'</span> 整題全對率 '+q.rate+
 '<div class="bar"><i style="width:'+q.rate+'%"></i></div>'+
 '<div class="case" style="margin-top:8px">'+esc(q.q)+'</div>';
 if(q.evm){
-h += '<div class="ans">正解：E'+esc(q.evmAns.E)+' V'+esc(q.evmAns.V)+' M'+esc(q.evmAns.M)+
+h += '<div class="ans">正解：E='+esc(q.evmAns.E)+'　V='+esc(q.evmAns.V)+'　M='+esc(q.evmAns.M)+
 '　<span class="note">各格的分布圖請看上方「各格答對率」</span></div>';
 } else {
 var keys = (q.opts||[]).slice();
@@ -643,7 +643,7 @@ h += q.opts.map(function(t,j){ return '<div style="margin:6px 0">'+LET[j]+'. '+e
 h += '<div class="note" style="margin-top:6px">學生是 E／V／M 三格分開選。</div>';
 }
 if(i < reveal){
-var ansTxt = q.evm ? ("E"+q.evmAns.E+" V"+q.evmAns.V+" M"+q.evmAns.M) : q.ans.join("＋");
+var ansTxt = q.evm ? ("E="+q.evmAns.E+"　V="+q.evmAns.V+"　M="+q.evmAns.M) : q.ans.join("＋");
 h += '<div class="ans"><span class="ok">答案：'+esc(ansTxt)+'</span><br>'+esc(q.why)+'</div>';
 }
 h += '</div>';
