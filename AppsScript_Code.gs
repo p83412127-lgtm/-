@@ -32,6 +32,10 @@ function conf_() {
 
 function mode_() { return s_(conf_()["模式"]) === "考試" ? "考試" : "練習"; }
 
+/* 老師自用的測試身分：學號 TEST。
+   可以重複作答、不受一人一次與跳頁失效限制，作答仍會寫進試算表但不列入統計。 */
+function isTest_(id) { return s_(id).toUpperCase() === "TEST"; }
+
 /* 「適用班級」留空＝整份名單都能作答；填了就只比對該班（班級欄要一致）。 */
 function roster_() {
   var sh = ss_().getSheetByName(SH_ROSTER), out = [];
@@ -204,7 +208,7 @@ function apiQuiz_(p) {
   if (!m.ok) return m;
 
   var a = answers_();
-  if (a.byId[id] || a.byName[name]) {
+  if (!isTest_(id) && (a.byId[id] || a.byName[name])) {
     var r = a.byId[id] || a.byName[name];
     return { ok: true, done: true, time: r.time, why: "這個學號／姓名已經繳交過了" };
   }
@@ -213,7 +217,7 @@ function apiQuiz_(p) {
   if (!w.ok) return w;
 
   var mo = mode_();
-  if (mo === "考試") {
+  if (mo === "考試" && !isTest_(id)) {
     var S = states_(), st = S.map[id];
     if (st && st.st === "已失效") {
       return { ok: false, dead: true, why: "本次作答已失效（" + (st.why || "離開頁面") + "）。請找老師解除鎖定後重新作答。" };
@@ -235,6 +239,7 @@ function apiQuiz_(p) {
 
 function apiStatus_(p) {
   var id = s_(p.xh), name = s_(p.name), a = answers_();
+  if (isTest_(id)) return { ok: true, done: false };
   var r = (id && a.byId[id]) || (name && a.byName[name]) || null;
   if (r) return { ok: true, done: true, time: r.time };
   if (mode_() === "考試" && id) {
@@ -247,6 +252,7 @@ function apiStatus_(p) {
 function apiVoid_(p) {
   var id = s_(p.xh), name = s_(p.name), why = s_(p.why) || "離開頁面";
   if (!id) return { ok: false, why: "缺少學號" };
+  if (isTest_(id)) return { ok: true, ignored: true, why: "測試身分不鎖定" };
   if (mode_() !== "考試") return { ok: true, ignored: true, why: "練習模式不處理" };
   var a = answers_();
   if (a.byId[id] || a.byName[name]) return { ok: true, ignored: true, why: "已繳交，不處理" };
@@ -283,12 +289,12 @@ function apiSubmit_(p) {
   try { lock.waitLock(15000); } catch (e) { return { ok: false, why: "系統忙碌，請再按一次送出" }; }
   try {
     var a = answers_();
-    if (a.byId[id] || a.byName[name]) {
+    if (!isTest_(id) && (a.byId[id] || a.byName[name])) {
       var old = a.byId[id] || a.byName[name];
       return { ok: true, done: true, time: old.time, why: "這個學號／姓名已經繳交過了，不能重複送出" };
     }
 
-    if (mode_() === "考試") {
+    if (mode_() === "考試" && !isTest_(id)) {
       var st = states_().map[id];
       if (!st) return { ok: false, dead: true, why: "找不到你的作答階段紀錄，無法交卷。請找老師處理。" };
       if (st.st === "已失效") {
@@ -317,9 +323,12 @@ function apiSubmit_(p) {
       sh.setFrozenRows(1);
     }
     var t = now_();
+    var note = isTest_(id)
+      ? "測試資料（不列入統計）"
+      : (m.loose ? "名單未填學號，僅比對姓名" : "");
     sh.appendRow([t, id, name, m.cls, right, nos.length, nos.join(","), JSON.stringify(detail),
-      s_(p.ua).slice(0, 300), m.loose ? "名單未填學號，僅比對姓名" : ""]);
-    if (mode_() === "考試") setState_(id, name, "已繳交", "");
+      s_(p.ua).slice(0, 300), note]);
+    if (mode_() === "考試" && !isTest_(id)) setState_(id, name, "已繳交", "");
     return { ok: true, done: true, time: t };
   } finally {
     lock.releaseLock();
@@ -330,6 +339,8 @@ function apiStats_() {
   var b = bank_(), map = {}, order = [];
   b.forEach(function (x) { map[x.no] = x; order.push(x.no); });
   var a = answers_(), agg = {};
+  // 測試身分（學號 TEST）的作答一律排除，不污染統計
+  a.rows = a.rows.filter(function (r) { return !isTest_(r.id); });
   a.rows.forEach(function (r) {
     var d;
     try { d = JSON.parse(r.detail || "[]"); } catch (e) { d = []; }
@@ -360,7 +371,9 @@ function apiStats_() {
     if (Number(r.right) === Number(r.total)) allRight++; else someWrong++;
   });
 
-  var rost = roster_(), missing = [], idFilled = 0;
+  // 名單裡的測試身分也不計入人數與未繳交名單
+  var rost = roster_().filter(function (p) { return !isTest_(p.id); });
+  var missing = [], idFilled = 0;
   rost.forEach(function (p) {
     if (p.id) idFilled++;
     if (done[p.name] || (p.id && done[p.id])) return;
@@ -368,7 +381,7 @@ function apiStats_() {
   });
 
   var S = states_();
-  var open = S.rows.filter(function (r) { return r.st !== "已繳交"; }).map(function (r) {
+  var open = S.rows.filter(function (r) { return r.st !== "已繳交" && !isTest_(r.id); }).map(function (r) {
     return { id: r.id, name: r.name, st: r.st, start: r.start, upd: r.upd, why: r.why, un: r.un };
   });
 

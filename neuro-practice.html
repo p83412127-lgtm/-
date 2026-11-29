@@ -57,6 +57,7 @@ td.l{text-align:left}
 .tips h3{margin:0 0 8px;font-size:19px;color:#7a5f5b}
 .tips ol{margin:0;padding-left:1.4em;font-size:17px}
 .tips li{margin:10px 0;line-height:1.7}
+.hot{color:#b03a36;font-weight:bold}
 .agree{display:flex;align-items:flex-start;gap:10px;margin:14px 0;font-weight:bold;font-size:17px;color:var(--gray);
   border:2px solid var(--acc);background:#f7f0ee;border-radius:12px;padding:14px 16px}
 .agree input{width:22px;height:22px;flex:none;margin-top:2px}
@@ -237,7 +238,11 @@ function renderTips(tips){
     "關掉其他 App，不要接電話，不要切換到其他分頁或 App。",
     "螢幕不要讓它自動鎖定。考試只有大約 10 分鐘，中途不要放下手機。"
   ];
-  el("tipList").innerHTML = t.map(function(x){ return "<li>" + esc(x) + "</li>"; }).join("");
+  // 試算表裡用 **文字** 包起來的部分，會渲染成紅字強調
+  function markup(s){
+    return esc(s).replace(/\*\*([^*]+)\*\*/g, '<span class="hot">$1</span>');
+  }
+  el("tipList").innerHTML = t.map(function(x){ return "<li>" + markup(x) + "</li>"; }).join("");
 }
 
 /* ===== 考試模式守門 ===== */
@@ -350,7 +355,8 @@ function submit(){
     if(d.dead){ showDead(d.why || "本次作答已失效，無法交卷。"); return; }
     if(!d.ok){ msg.textContent = d.why || "送出失敗"; el("subBtn").disabled = false; return; }
     submitted = true;
-    saveLocal({sid:SID, name:NM, time:d.time});
+    // 測試身分不寫本機鎖定，方便重複測試
+    if(SID.toUpperCase() !== "TEST") saveLocal({sid:SID, name:NM, time:d.time});
     showDone(NM, d.time);
   }, function(e){
     msg.textContent = "送出失敗（" + e.message + "），請改按「複製我的作答」交給老師";
