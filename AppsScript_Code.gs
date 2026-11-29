@@ -32,9 +32,10 @@ function conf_() {
 
 function mode_() { return s_(conf_()["模式"]) === "考試" ? "考試" : "練習"; }
 
-/* 老師自用的測試身分：學號 TEST。
+/* 老師自用的測試身分：學號與姓名都是 test（大小寫不拘）。
    可以重複作答、不受一人一次與跳頁失效限制，作答仍會寫進試算表但不列入統計。 */
-function isTest_(id) { return s_(id).toUpperCase() === "TEST"; }
+function isTest_(x) { return s_(x).toLowerCase() === "test"; }
+function eq_(a, b) { return s_(a).toLowerCase() === s_(b).toLowerCase(); }
 
 /* 「適用班級」留空＝整份名單都能作答；填了就只比對該班（班級欄要一致）。 */
 function roster_() {
@@ -115,9 +116,9 @@ function matchRoster_(id, name) {
   var r = roster_();
   if (!r.length) return { ok: false, why: "「班級名單」分頁是空的，請先貼上名單" };
   for (var i = 0; i < r.length; i++) {
-    if (r[i].name !== name) continue;
+    if (!eq_(r[i].name, name)) continue;          // 姓名比對不分大小寫（中文不受影響）
     if (r[i].id === "") return { ok: true, cls: r[i].cls, loose: true };
-    if (r[i].id === id) return { ok: true, cls: r[i].cls, loose: false };
+    if (eq_(r[i].id, id)) return { ok: true, cls: r[i].cls, loose: false };
     return { ok: false, why: "學號與姓名對不上名單，請確認" };
   }
   return { ok: false, why: "查無此姓名，不在班級名單內" };

@@ -356,7 +356,7 @@ function submit(){
     if(!d.ok){ msg.textContent = d.why || "送出失敗"; el("subBtn").disabled = false; return; }
     submitted = true;
     // 測試身分不寫本機鎖定，方便重複測試
-    if(SID.toUpperCase() !== "TEST") saveLocal({sid:SID, name:NM, time:d.time});
+    if(SID.toLowerCase() !== "test") saveLocal({sid:SID, name:NM, time:d.time});
     showDone(NM, d.time);
   }, function(e){
     msg.textContent = "送出失敗（" + e.message + "），請改按「複製我的作答」交給老師";
