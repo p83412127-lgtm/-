@@ -86,7 +86,6 @@ svg{width:100%;height:auto;display:block}
 
 <div class="tabs hide" id="tabsBar">
 <button id="tabA" class="on">填答統計</button>
-<button id="tabE">個人總分</button>
 <button id="tabB">題目與答案（投影）</button>
 <button id="tabC">未繳交名單</button>
 <button id="tabD">考試狀態／解鎖</button>
@@ -151,17 +150,6 @@ svg{width:100%;height:auto;display:block}
 <div id="stats"></div>
 </section>
 
-<!-- ===== 老師：個人總分 ===== -->
-<section id="viewE" class="hide">
-<div class="card">
-<h2><span>個人總分</span></h2>
-<button class="btn" id="scoreBtn">更新總分</button>
-<span class="note" id="scoreMsg"></span>
-<div id="scoreBox"></div>
-<div class="note" style="margin-top:8px">這一頁有姓名，投影時請切到「填答統計」分頁（那一頁不顯示姓名）。</div>
-</div>
-</section>
-
 <!-- ===== 老師：題目與答案 ===== -->
 <section id="viewB" class="hide big">
 <div class="card">
@@ -170,7 +158,7 @@ svg{width:100%;height:auto;display:block}
 <button class="btn alt" id="nextBtn">顯示下一題答案</button>
 <button class="btn alt" id="resetBtn">全部隱藏</button>
 <span class="note" id="bankMsg"></span>
-<div class="note" style="margin-top:6px">這裡顯示的是題庫的原始順序；學生看到的順序每人不同。</div>
+<div class="note" style="margin-top:6px">只列出這次「設定」會抽到的題（依抽題類別）；顯示的是題庫原始順序，學生看到的順序每人不同。</div>
 </div>
 <div id="bankList"></div>
 </section>
@@ -211,7 +199,7 @@ var LET = ["A","B","C","D","E","F"];
 var COLORS = ["#9c7e7a","#8f9e8b","#b8a58c","#8a9aa8","#b79ab0","#c4b6a6","#7c8c86"];
 var EVM_KEYS = ["E","V","M"];
 var EVM_LABEL = {E:"睜眼反應", V:"語言反應", M:"運動反應"};
-var EVM_FALLBACK = {E:["1","2","3","4"], V:["1","2","3","4","5","VT"], M:["1","2","3","4","5","6"]};
+var EVM_FALLBACK = {E:["1","2","3","4"], V:["1","2","3","4","5","T","A"], M:["1","2","3","4","5","6"]};
 var QS = [], picked = {}, lastStats = null, reveal = 0, BANK = [];
 var MODE = "", SID = "", NM = "", submitted = false, guardArmed = false, guardFired = false;
 
@@ -311,7 +299,7 @@ h += '<div class="note" style="margin-top:8px">E、V、M 三格都要選，才�
 EVM_KEYS.forEach(function(k){
 h += '<div class="box" id="box_'+i+'_'+k+'">'+
 '<div class="ttl"><b>'+k+'</b>　'+EVM_LABEL[k]+'</div>'+
-'<div class="hint">'+(k==="V"?"插管無法評估選 VT":"請選一個分數")+'</div>'+
+'<div class="hint">'+(k==="V"?"插管選 T、失語選 A":"請選一個分數")+'</div>'+
 '<select data-i="'+i+'" data-k="'+k+'"><option value="">請選擇</option>'+
 o[k].map(function(v){ return '<option value="'+esc(v)+'">'+esc(v)+'</option>'; }).join('')+
 '</select></div>';
@@ -488,14 +476,6 @@ return out + '</svg>';
 
 function renderFlags(d){
 var h = "";
-if(d.rosterN && d.rosterIdFilled === 0){
-h += '<div class="flag"><b>⚠ 班級名單的「學號」欄目前是空的。</b>'+
-'現在只用姓名比對身分，請提供含學號的學生名單並貼進「班級名單」分頁，才能啟用學號＋姓名的嚴格比對。'+
-'（名單 '+d.rosterN+' 人，已填學號 0 人）</div>';
-} else if(d.rosterN && d.rosterIdFilled < d.rosterN){
-h += '<div class="flag"><b>部分名單缺學號：</b>名單 '+d.rosterN+' 人，只有 '+d.rosterIdFilled+' 人填了學號。'+
-'沒填學號的那幾列只會比對姓名。</div>';
-}
 if(d.mode === "考試"){
 h += '<div class="flag">目前是<b>考試模式</b>：學生頁面只能開一次，離開頁面即失效。誤判可在「考試狀態／解鎖」分頁解除。</div>';
 }
@@ -566,23 +546,6 @@ h += '</div>';
 el("stats").innerHTML = h || '<p class="note">還沒有人繳交。</p>';
 }
 
-function renderScores(d){
-var s = d.scores || [];
-var sc = d.scoring || {};
-var h = '<p>已繳交 '+s.length+' 人 平均 '+d.avg+' 分（交卷基本分 '+sc.base+' ＋ 每格 '+sc.per+' 分）</p>';
-if(!s.length){ h += '<p class="note">還沒有人繳交。</p>'; }
-else {
-h += '<table><tr><th>學號</th><th>姓名</th><th>總分</th><th>答對格數</th><th>總格數</th><th>整題全對</th><th>繳交時間</th></tr>';
-s.forEach(function(r){
-h += '<tr><td>'+esc(r.id)+'</td><td>'+esc(r.name)+'</td><td><b>'+r.score+'</b></td>'+
-'<td>'+r.cellsRight+'</td><td>'+r.cellsTotal+'</td><td>'+r.right+'／'+r.total+'</td><td>'+esc(r.time)+'</td></tr>';
-});
-h += '</table>';
-}
-el("scoreBox").innerHTML = h;
-el("scoreMsg").textContent = "已更新 " + (d.updated || "");
-}
-
 function renderMissing(d){
 var m = d.missing || [];
 el("missBox").innerHTML = '<p><b>未繳交 '+m.length+' 人</b>（名單 '+d.rosterN+' 人，已繳交 '+d.n+' 人）</p>'+
@@ -628,7 +591,6 @@ if(!d.ok){ msg.textContent = "讀取失敗：" + (d.why||"後端回了錯誤"); 
 renderFlags(d);
 renderCells(d);
 renderStats(d);
-renderScores(d);
 renderMissing(d);
 renderStates(d);
 msg.textContent = "已更新 " + new Date().toLocaleTimeString("zh-TW");
@@ -654,9 +616,6 @@ L.push([c.key, k, c.counts[k], String(k).toUpperCase()===String(c.ans).toUpperCa
 L.push([]);
 L.push(["題號","題幹","正解","作答人數","整題全對人數","整題全對率%"]);
 (d.perQ||[]).forEach(function(q){ L.push([q.no, q.q, (q.ans||[]).join("＋"), q.n, q.right, q.rate]); });
-L.push([]);
-L.push(["學號","姓名","總分","答對格數","總格數","繳交時間"]);
-(d.scores||[]).forEach(function(r){ L.push([r.id, r.name, r.score, r.cellsRight, r.cellsTotal, r.time]); });
 L.push([]);
 L.push(["未繳交名單"]);
 (d.missing||[]).forEach(function(x){ L.push([x]); });
@@ -697,12 +656,12 @@ msg.textContent = "讀取中…";
 api({action:"bank"}).then(function(d){
 if(!d.ok){ msg.textContent = "讀取失敗：" + (d.why||""); return; }
 BANK = d.items || []; reveal = 0; renderBank();
-msg.textContent = "共 " + BANK.length + " 題（啟用）";
+msg.textContent = "類別「" + (d.cats||"全部") + "」共 " + BANK.length + " 題；每人抽 " + (d.pick||BANK.length) + " 題";
 }, function(e){ msg.textContent = "讀取失敗：" + e.message; });
 }
 
 /* ===== 分頁 ===== */
-var tabs = {tabA:"viewA", tabE:"viewE", tabB:"viewB", tabC:"viewC", tabD:"viewD"};
+var tabs = {tabA:"viewA", tabB:"viewB", tabC:"viewC", tabD:"viewD"};
 Object.keys(tabs).forEach(function(k){
 el(k).onclick = function(){
 Object.keys(tabs).forEach(function(j){
@@ -716,7 +675,6 @@ if(k === "tabB" && !BANK.length) loadBank();
 
 el("statBtn").onclick = loadStats;
 el("csvBtn").onclick = exportCsv;
-el("scoreBtn").onclick = loadStats;
 el("missBtn").onclick = loadStats;
 el("stateBtn").onclick = loadStats;
 el("bankBtn").onclick = loadBank;
@@ -744,7 +702,6 @@ el("viewA").className = "hide big";
 el("viewB").className = "hide big";
 el("viewC").className = "hide";
 el("viewD").className = "hide";
-el("viewE").className = "hide";
 }
 }
 window.addEventListener("hashchange", function(){ location.reload(); });
