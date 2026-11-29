@@ -1,12 +1,22 @@
 /***** 神經系統練習／小考 後端（綁在「神經系統複習測驗_回覆統計」試算表）*****/
 /* 分頁：題庫 / 班級名單 / 設定 / 練習作答_神經系統 / 作答狀態
-   舊的 warm-up.html、gcs-practice.html 仍走下方的 legacy doPost / doGet（無 action 參數）。 */
+   舊的 warm-up.html、gcs-practice.html 仍走下方的 legacy doPost / doGet（無 action 參數）。
+   2026-11-30 改版：GCS 題目改成 E/V/M 三格分開作答、分格計分。
+   題庫新增 I/J/K 欄＝正解E、正解V、正解M；有填就走三格模式，沒填就走原本的選擇題模式。 */
 
 var SH_BANK = "題庫";
 var SH_ROSTER = "班級名單";
 var SH_CONF = "設定";
 var SH_ANS = "練習作答_神經系統";
 var SH_STATE = "作答狀態";
+
+var EVM_OPTS = {
+  E: ["1", "2", "3", "4"],
+  V: ["1", "2", "3", "4", "5", "VT"],
+  M: ["1", "2", "3", "4", "5", "6"]
+};
+var EVM_KEYS = ["E", "V", "M"];
+var EVM_LABEL = { E: "睜眼反應", V: "語言反應", M: "運動反應" };
 
 function ss_() { return SpreadsheetApp.getActiveSpreadsheet(); }
 function json_(o) {
@@ -21,6 +31,11 @@ function fmt_(x) {
     ? Utilities.formatDate(x, ss_().getSpreadsheetTimeZone(), "yyyy/MM/dd HH:mm:ss")
     : s_(x);
 }
+/* 測試身分：學號或姓名是 test（不分大小寫）。
+   豁免「一人一次」與「跳頁失效」，老師頁統計與未繳交名單也會排除。 */
+function isTest_(id, name) {
+  return s_(id).toLowerCase() === "test" || s_(name).toLowerCase() === "test";
+}
 
 function conf_() {
   var sh = ss_().getSheetByName(SH_CONF), o = {};
@@ -29,13 +44,17 @@ function conf_() {
   for (var i = 1; i < v.length; i++) { var k = s_(v[i][0]); if (k) o[k] = v[i][1]; }
   return o;
 }
-
 function mode_() { return s_(conf_()["模式"]) === "考試" ? "考試" : "練習"; }
 
-/* 老師自用的測試身分：學號與姓名都是 test（大小寫不拘）。
-   可以重複作答、不受一人一次與跳頁失效限制，作答仍會寫進試算表但不列入統計。 */
-function isTest_(x) { return s_(x).toLowerCase() === "test"; }
-function eq_(a, b) { return s_(a).toLowerCase() === s_(b).toLowerCase(); }
+/* 計分設定：交卷基本分、每格分數。設定分頁沒填就用預設 10 / 10。 */
+function scoreConf_() {
+  var c = conf_();
+  var b = parseFloat(s_(c["交卷基本分"]));
+  var p = parseFloat(s_(c["每格分數"]));
+  if (isNaN(b) || b < 0) b = 10;
+  if (isNaN(p) || p < 0) p = 10;
+  return { base: b, per: p };
+}
 
 /* 「適用班級」留空＝整份名單都能作答；填了就只比對該班（班級欄要一致）。 */
 function roster_() {
@@ -68,9 +87,15 @@ function bank_() {
       var idx = keys[k].charCodeAt(0) - 65;
       if (idx >= 0 && idx < opts.length) ans.push(opts[idx]);
     }
-    if (!opts.length || !ans.length) continue;
+    /* 三格模式：I/J/K 欄＝正解E、正解V、正解M，三格都有填才算 */
+    var eE = s_(v[i][8]).toUpperCase();
+    var eV = s_(v[i][9]).toUpperCase();
+    var eM = s_(v[i][10]).toUpperCase();
+    var isEvm = (eE !== "" && eV !== "" && eM !== "");
+    if (!isEvm && (!opts.length || !ans.length)) continue;
     out.push({
       no: no, q: s_(v[i][1]), opts: opts, ans: ans, multi: ans.length > 1,
+      evm: isEvm, evmAns: isEvm ? { E: eE, V: eV, M: eM } : null,
       why: s_(v[i][4]), cat: s_(v[i][5]), lvl: s_(v[i][7])
     });
   }
@@ -95,7 +120,6 @@ function shuffle_(arr, rnd) {
   }
   return a;
 }
-
 function parseTime_(x) {
   if (x instanceof Date) return x;
   var t = s_(x);
@@ -103,7 +127,6 @@ function parseTime_(x) {
   var d = new Date(t.replace(/-/g, "/"));
   return isNaN(d.getTime()) ? null : d;
 }
-
 function windowState_() {
   var c = conf_(), a = parseTime_(c["開放開始時間"]), b = parseTime_(c["開放結束時間"]), n = new Date();
   var tz = ss_().getSpreadsheetTimeZone();
@@ -111,14 +134,13 @@ function windowState_() {
   if (b && n > b) return { ok: false, why: "作答時間已結束（" + Utilities.formatDate(b, tz, "yyyy/MM/dd HH:mm") + " 截止）" };
   return { ok: true };
 }
-
 function matchRoster_(id, name) {
   var r = roster_();
   if (!r.length) return { ok: false, why: "「班級名單」分頁是空的，請先貼上名單" };
   for (var i = 0; i < r.length; i++) {
-    if (!eq_(r[i].name, name)) continue;          // 姓名比對不分大小寫（中文不受影響）
+    if (r[i].name !== name) continue;
     if (r[i].id === "") return { ok: true, cls: r[i].cls, loose: true };
-    if (eq_(r[i].id, id)) return { ok: true, cls: r[i].cls, loose: false };
+    if (r[i].id === id) return { ok: true, cls: r[i].cls, loose: false };
     return { ok: false, why: "學號與姓名對不上名單，請確認" };
   }
   return { ok: false, why: "查無此姓名，不在班級名單內" };
@@ -131,7 +153,11 @@ function answers_() {
   for (var i = 1; i < v.length; i++) {
     var id = s_(v[i][1]), nm = s_(v[i][2]);
     if (!id && !nm) continue;
-    var r = { time: fmt_(v[i][0]), id: id, name: nm, right: v[i][4], total: v[i][5], detail: s_(v[i][7]) };
+    var r = {
+      time: fmt_(v[i][0]), id: id, name: nm, right: v[i][4], total: v[i][5], detail: s_(v[i][7]),
+      score: v[i][10], base: v[i][11], cellsRight: v[i][12], cellsTotal: v[i][13],
+      test: isTest_(id, nm)
+    };
     rows.push(r);
     if (id) byId[id] = r;
     if (nm) byName[nm] = r;
@@ -182,8 +208,15 @@ function pickFor_(seed) {
   n = Math.min(n, pool.length);
   var sel = shuffle_(pool, seedRand_("Q|" + seed)).slice(0, n);
   return sel.map(function (x) {
+    /* 三格題：選項順序固定 1→6，不打亂（打亂很難用）。只有題目順序隨機。 */
+    if (x.evm) {
+      return {
+        no: x.no, q: x.q, evm: true, lvl: x.lvl, cat: x.cat,
+        evmOpts: EVM_OPTS, evmLabel: EVM_LABEL
+      };
+    }
     return {
-      no: x.no, q: x.q, multi: x.multi, lvl: x.lvl, cat: x.cat,
+      no: x.no, q: x.q, multi: x.multi, evm: false, lvl: x.lvl, cat: x.cat,
       opts: shuffle_(x.opts, seedRand_("O|" + seed + "|" + x.no))
     };
   });
@@ -195,7 +228,6 @@ function tips_() {
   if (!t) return [];
   return t.split(/[｜|\n\r]+/).map(s_).filter(function (x) { return x !== ""; });
 }
-
 function apiMode_() {
   var c = conf_();
   return { ok: true, mode: mode_(), title: s_(c["測驗名稱"]) || "神經系統練習", tips: tips_() };
@@ -207,18 +239,18 @@ function apiQuiz_(p) {
   if (!name) return { ok: false, why: "請填姓名" };
   var m = matchRoster_(id, name);
   if (!m.ok) return m;
-
-  var a = answers_();
-  if (!isTest_(id) && (a.byId[id] || a.byName[name])) {
-    var r = a.byId[id] || a.byName[name];
-    return { ok: true, done: true, time: r.time, why: "這個學號／姓名已經繳交過了" };
+  var test = isTest_(id, name);
+  if (!test) {
+    var a = answers_();
+    if (a.byId[id] || a.byName[name]) {
+      var r = a.byId[id] || a.byName[name];
+      return { ok: true, done: true, time: r.time, why: "這個學號／姓名已經繳交過了" };
+    }
   }
-
   var w = windowState_();
   if (!w.ok) return w;
-
   var mo = mode_();
-  if (mo === "考試" && !isTest_(id)) {
+  if (mo === "考試" && !test) {
     var S = states_(), st = S.map[id];
     if (st && st.st === "已失效") {
       return { ok: false, dead: true, why: "本次作答已失效（" + (st.why || "離開頁面") + "）。請找老師解除鎖定後重新作答。" };
@@ -229,18 +261,18 @@ function apiQuiz_(p) {
     }
     setState_(id, name, "進行中", "");
   }
-
   var qs = pickFor_(id);
   if (!qs.length) return { ok: false, why: "題庫沒有符合條件的啟用題目" };
   return {
-    ok: true, done: false, mode: mo, name: name, cls: m.cls, loose: !!m.loose,
+    ok: true, done: false, mode: mo, name: name, cls: m.cls, loose: !!m.loose, test: test,
     title: s_(conf_()["測驗名稱"]) || "神經系統練習", qs: qs
   };
 }
 
 function apiStatus_(p) {
-  var id = s_(p.xh), name = s_(p.name), a = answers_();
-  if (isTest_(id)) return { ok: true, done: false };
+  var id = s_(p.xh), name = s_(p.name);
+  if (isTest_(id, name)) return { ok: true, done: false };
+  var a = answers_();
   var r = (id && a.byId[id]) || (name && a.byName[name]) || null;
   if (r) return { ok: true, done: true, time: r.time };
   if (mode_() === "考試" && id) {
@@ -253,7 +285,7 @@ function apiStatus_(p) {
 function apiVoid_(p) {
   var id = s_(p.xh), name = s_(p.name), why = s_(p.why) || "離開頁面";
   if (!id) return { ok: false, why: "缺少學號" };
-  if (isTest_(id)) return { ok: true, ignored: true, why: "測試身分不鎖定" };
+  if (isTest_(id, name)) return { ok: true, ignored: true, why: "測試身分不鎖定" };
   if (mode_() !== "考試") return { ok: true, ignored: true, why: "練習模式不處理" };
   var a = answers_();
   if (a.byId[id] || a.byName[name]) return { ok: true, ignored: true, why: "已繳交，不處理" };
@@ -274,6 +306,26 @@ function apiUnlock_(p) {
   return { ok: true, why: "已解除鎖定：" + id + "（" + r.name + "）可以重新作答" };
 }
 
+/***** 批改：一律依題號查題庫正解，逐格比對值，不依賴顯示順序 *****/
+function gradeOne_(q, it) {
+  if (q.evm) {
+    var mine = it.evm || {};
+    var a = {}, c = {}, nRight = 0;
+    for (var k = 0; k < EVM_KEYS.length; k++) {
+      var key = EVM_KEYS[k];
+      var val = s_(mine[key]).toUpperCase();
+      a[key] = val;
+      var ok = (val !== "" && val === s_(q.evmAns[key]).toUpperCase()) ? 1 : 0;
+      c[key] = ok;
+      nRight += ok;
+    }
+    return { no: q.no, t: "evm", a: a, c: c, cells: 3, right: nRight, ok: nRight === 3 ? 1 : 0 };
+  }
+  var picked = (it.a || []).map(s_).filter(function (x) { return x !== ""; });
+  var ok2 = picked.length === q.ans.length && q.ans.every(function (x) { return picked.indexOf(x) >= 0; });
+  return { no: q.no, t: "mc", a: picked, cells: 1, right: ok2 ? 1 : 0, ok: ok2 ? 1 : 0 };
+}
+
 function apiSubmit_(p) {
   var id = s_(p.xh), name = s_(p.name);
   if (!id || !name) return { ok: false, why: "學號與姓名都要填" };
@@ -281,56 +333,55 @@ function apiSubmit_(p) {
   if (!m.ok) return m;
   var w = windowState_();
   if (!w.ok) return w;
-
+  var test = isTest_(id, name);
   var items;
   try { items = JSON.parse(p.payload || "[]"); } catch (e) { return { ok: false, why: "作答內容格式錯誤" }; }
   if (!items.length) return { ok: false, why: "沒有收到作答內容" };
-
   var lock = LockService.getScriptLock();
   try { lock.waitLock(15000); } catch (e) { return { ok: false, why: "系統忙碌，請再按一次送出" }; }
   try {
-    var a = answers_();
-    if (!isTest_(id) && (a.byId[id] || a.byName[name])) {
-      var old = a.byId[id] || a.byName[name];
-      return { ok: true, done: true, time: old.time, why: "這個學號／姓名已經繳交過了，不能重複送出" };
-    }
-
-    if (mode_() === "考試" && !isTest_(id)) {
-      var st = states_().map[id];
-      if (!st) return { ok: false, dead: true, why: "找不到你的作答階段紀錄，無法交卷。請找老師處理。" };
-      if (st.st === "已失效") {
-        return { ok: false, dead: true, why: "本次作答已失效（" + (st.why || "離開頁面") + "），無法交卷。請找老師解除鎖定。" };
+    if (!test) {
+      var a = answers_();
+      if (a.byId[id] || a.byName[name]) {
+        var old = a.byId[id] || a.byName[name];
+        return { ok: true, done: true, time: old.time, why: "這個學號／姓名已經繳交過了，不能重複送出" };
+      }
+      if (mode_() === "考試") {
+        var st = states_().map[id];
+        if (!st) return { ok: false, dead: true, why: "找不到你的作答階段紀錄，無法交卷。請找老師處理。" };
+        if (st.st === "已失效") {
+          return { ok: false, dead: true, why: "本次作答已失效（" + (st.why || "離開頁面") + "），無法交卷。請找老師解除鎖定。" };
+        }
       }
     }
-
     var b = bank_(), map = {};
     b.forEach(function (x) { map[x.no] = x; });
-
-    var right = 0, detail = [], nos = [];
+    var right = 0, cellsRight = 0, cellsTotal = 0, detail = [], nos = [];
     items.forEach(function (it) {
       var q = map[s_(it.no)];
       if (!q) return;
-      var mine = (it.a || []).map(s_).filter(function (x) { return x !== ""; });
-      var ok = mine.length === q.ans.length && q.ans.every(function (x) { return mine.indexOf(x) >= 0; });
-      if (ok) right++;
+      var g = gradeOne_(q, it);
+      if (g.ok) right++;
+      cellsRight += g.right;
+      cellsTotal += g.cells;
       nos.push(q.no);
-      detail.push({ no: q.no, a: mine, ok: ok ? 1 : 0 });
+      detail.push(g);
     });
     if (!nos.length) return { ok: false, why: "作答的題號都不在題庫中" };
-
+    var sc = scoreConf_();
+    var score = sc.base + cellsRight * sc.per;
     var sh = ss_().getSheetByName(SH_ANS) || ss_().insertSheet(SH_ANS);
     if (sh.getLastRow() === 0) {
-      sh.appendRow(["繳交時間", "學號", "姓名", "班級", "答對題數", "出題數", "題號順序", "作答明細JSON", "userAgent", "備註"]);
+      sh.appendRow(["繳交時間", "學號", "姓名", "班級", "答對題數", "出題數", "題號順序", "作答明細JSON",
+        "userAgent", "備註", "總分", "基本分", "答對格數", "總格數"]);
       sh.setFrozenRows(1);
     }
     var t = now_();
-    var note = isTest_(id)
-      ? "測試資料（不列入統計）"
-      : (m.loose ? "名單未填學號，僅比對姓名" : "");
     sh.appendRow([t, id, name, m.cls, right, nos.length, nos.join(","), JSON.stringify(detail),
-      s_(p.ua).slice(0, 300), note]);
-    if (mode_() === "考試" && !isTest_(id)) setState_(id, name, "已繳交", "");
-    return { ok: true, done: true, time: t };
+      s_(p.ua).slice(0, 300), m.loose ? "名單未填學號，僅比對姓名" : "",
+      score, sc.base, cellsRight, cellsTotal]);
+    if (mode_() === "考試" && !test) setState_(id, name, "已繳交", "");
+    return { ok: true, done: true, time: t, score: score };
   } finally {
     lock.releaseLock();
   }
@@ -339,10 +390,10 @@ function apiSubmit_(p) {
 function apiStats_() {
   var b = bank_(), map = {}, order = [];
   b.forEach(function (x) { map[x.no] = x; order.push(x.no); });
-  var a = answers_(), agg = {};
-  // 測試身分（學號 TEST）的作答一律排除，不污染統計
-  a.rows = a.rows.filter(function (r) { return !isTest_(r.id); });
-  a.rows.forEach(function (r) {
+  var a = answers_();
+  var rows = a.rows.filter(function (r) { return !r.test; });
+  var agg = {}, cellAgg = {}, cellOrder = [];
+  rows.forEach(function (r) {
     var d;
     try { d = JSON.parse(r.detail || "[]"); } catch (e) { d = []; }
     d.forEach(function (it) {
@@ -350,46 +401,87 @@ function apiStats_() {
       if (!agg[no]) agg[no] = { n: 0, right: 0, counts: {} };
       agg[no].n++;
       if (it.ok) agg[no].right++;
-      var pick = (it.a && it.a.length) ? it.a : ["未答"];
-      pick.forEach(function (o) { agg[no].counts[o] = (agg[no].counts[o] || 0) + 1; });
+      if (it.t === "evm") {
+        var mine = it.a || {}, c = it.c || {};
+        for (var k = 0; k < EVM_KEYS.length; k++) {
+          var key = EVM_KEYS[k], ck = no + "-" + key;
+          if (!cellAgg[ck]) { cellAgg[ck] = { key: ck, no: no, cell: key, n: 0, right: 0, counts: {} }; cellOrder.push(ck); }
+          cellAgg[ck].n++;
+          if (c[key]) cellAgg[ck].right++;
+          var val = s_(mine[key]) || "未答";
+          cellAgg[ck].counts[val] = (cellAgg[ck].counts[val] || 0) + 1;
+          agg[no].counts[key + val] = (agg[no].counts[key + val] || 0) + 1;
+        }
+      } else {
+        var pick = (it.a && it.a.length) ? it.a : ["未答"];
+        pick.forEach(function (o) { agg[no].counts[o] = (agg[no].counts[o] || 0) + 1; });
+      }
     });
   });
-
   var perQ = [];
   order.forEach(function (no) {
     if (!agg[no]) return;
     var q = map[no], g = agg[no];
     perQ.push({
-      no: no, q: q.q, opts: q.opts, ans: q.ans, why: q.why, cat: q.cat, multi: q.multi,
+      no: no, q: q.q, opts: q.evm ? [] : q.opts, ans: q.evm ? [q.evmAns.E, q.evmAns.V, q.evmAns.M] : q.ans,
+      evm: !!q.evm, evmAns: q.evmAns, why: q.why, cat: q.cat, multi: q.multi,
       n: g.n, right: g.right, rate: g.n ? Math.round(g.right / g.n * 1000) / 10 : 0, counts: g.counts
     });
   });
+  /* 9 格（每題 E/V/M）各自的答對率，依題庫題號順序排 */
+  var cells = [];
+  order.forEach(function (no) {
+    if (!map[no].evm) return;
+    EVM_KEYS.forEach(function (key) {
+      var ck = no + "-" + key, g = cellAgg[ck];
+      if (!g) return;
+      cells.push({
+        key: ck, no: no, cell: key, label: EVM_LABEL[key],
+        ans: map[no].evmAns[key], n: g.n, right: g.right,
+        rate: g.n ? Math.round(g.right / g.n * 1000) / 10 : 0, counts: g.counts
+      });
+    });
+  });
+  var sc = scoreConf_();
+  var scores = rows.map(function (r) {
+    return {
+      id: r.id, name: r.name, time: r.time,
+      score: Number(r.score || 0), cellsRight: Number(r.cellsRight || 0),
+      cellsTotal: Number(r.cellsTotal || 0), right: Number(r.right || 0), total: Number(r.total || 0)
+    };
+  }).sort(function (x, y) { return y.score - x.score; });
+  var sum = 0;
+  scores.forEach(function (x) { sum += x.score; });
+  var avg = scores.length ? Math.round(sum / scores.length * 10) / 10 : 0;
 
   var done = {}, allRight = 0, someWrong = 0;
-  a.rows.forEach(function (r) {
+  rows.forEach(function (r) {
     if (r.id) done[r.id] = 1;
     if (r.name) done[r.name] = 1;
-    if (Number(r.right) === Number(r.total)) allRight++; else someWrong++;
+    if (Number(r.cellsTotal) > 0) {
+      if (Number(r.cellsRight) === Number(r.cellsTotal)) allRight++; else someWrong++;
+    } else if (Number(r.right) === Number(r.total)) allRight++; else someWrong++;
   });
-
-  // 名單裡的測試身分也不計入人數與未繳交名單
-  var rost = roster_().filter(function (p) { return !isTest_(p.id); });
-  var missing = [], idFilled = 0;
+  var rost = roster_(), missing = [], idFilled = 0, rosterN = 0;
   rost.forEach(function (p) {
+    if (isTest_(p.id, p.name)) return;
+    rosterN++;
     if (p.id) idFilled++;
     if (done[p.name] || (p.id && done[p.id])) return;
     missing.push(p.name);
   });
-
   var S = states_();
-  var open = S.rows.filter(function (r) { return r.st !== "已繳交" && !isTest_(r.id); }).map(function (r) {
+  var open = S.rows.filter(function (r) {
+    return r.st !== "已繳交" && !isTest_(r.id, r.name);
+  }).map(function (r) {
     return { id: r.id, name: r.name, st: r.st, start: r.start, upd: r.upd, why: r.why, un: r.un };
   });
-
   var c = conf_(), tz = ss_().getSpreadsheetTimeZone();
   return {
-    ok: true, n: a.rows.length, allRight: allRight, someWrong: someWrong,
-    rosterN: rost.length, rosterIdFilled: idFilled, missing: missing, perQ: perQ,
+    ok: true, n: rows.length, allRight: allRight, someWrong: someWrong,
+    rosterN: rosterN, rosterIdFilled: idFilled, missing: missing, perQ: perQ,
+    cells: cells, scores: scores, avg: avg,
+    scoring: { base: sc.base, per: sc.per },
     mode: mode_(), states: open,
     conf: {
       pick: s_(c["抽題數"]), cats: s_(c["抽題類別"]), cls: s_(c["適用班級"]),
@@ -434,7 +526,6 @@ function doPost(e) {
   sh.appendRow(d.row);
   return ContentService.createTextOutput("ok");
 }
-
 function legacyStats_(name) {
   var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(name);
   var out = { n: 0, cols: [] };
