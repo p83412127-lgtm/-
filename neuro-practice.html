@@ -26,6 +26,15 @@ input[type=text]{width:100%;padding:8px;border:1px solid var(--line);border-radi
 .opt{display:block;width:100%;text-align:left;margin:8px 0;padding:11px 14px;font-size:17px;border:1px solid var(--line);border-radius:8px;background:#faf7f4;color:var(--gray);cursor:pointer}
 .opt.sel{border-color:var(--acc);background:var(--light);box-shadow:inset 0 0 0 1px var(--acc)}
 .opt[disabled]{cursor:default;opacity:.85}
+/* E/V/M 三格作答 */
+.evm{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+.evm .box{flex:1;min-width:150px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#faf7f4}
+.evm .box.done{border-color:var(--acc);background:var(--light)}
+.evm .ttl{font-weight:bold;font-size:16px;color:var(--acc);margin-bottom:2px}
+.evm .ttl b{font-size:20px}
+.evm .hint{font-size:13px;color:#777;margin-bottom:6px}
+.evm select{width:100%;padding:12px 10px;font-size:19px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--gray);min-height:50px}
+.evm select:disabled{opacity:.85}
 .btn{background:var(--acc);color:#fff;border:0;border-radius:8px;padding:9px 18px;font-size:16px;cursor:pointer;margin-top:10px}
 .btn.alt{background:#faf7f4;color:#7a5f5b;border:2px solid var(--acc)}
 .btn.sm{padding:4px 12px;font-size:14px;margin:0}
@@ -41,11 +50,12 @@ th,td{border:1px solid var(--line);padding:6px 8px;text-align:center}
 th{background:var(--acc);color:#fff}
 td.l{text-align:left}
 .pies{display:flex;gap:14px;flex-wrap:wrap;margin-top:8px}
-.pie{flex:1;min-width:220px;text-align:center}
+.pie{flex:1;min-width:200px;text-align:center}
 .lg{font-size:15px;text-align:left;display:inline-block}
 .lg i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:middle}
 .bar{height:10px;background:var(--light);border-radius:6px;overflow:hidden;margin-top:4px}
 .bar i{display:block;height:100%;background:var(--acc)}
+.bar.weak i{background:var(--bad)}
 .names{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .names span{border:1px solid var(--line);background:#faf7f4;border-radius:6px;padding:3px 8px;font-size:15px}
 .hide{display:none}
@@ -59,7 +69,7 @@ td.l{text-align:left}
 .tips li{margin:10px 0;line-height:1.7}
 .hot{color:#b03a36;font-weight:bold}
 .agree{display:flex;align-items:flex-start;gap:10px;margin:14px 0;font-weight:bold;font-size:17px;color:var(--gray);
-  border:2px solid var(--acc);background:#f7f0ee;border-radius:12px;padding:14px 16px}
+border:2px solid var(--acc);background:#f7f0ee;border-radius:12px;padding:14px 16px}
 .agree input{width:22px;height:22px;flex:none;margin-top:2px}
 .flag{border:1px solid #d8c7a8;background:#f7f1e4;border-radius:10px;padding:10px 14px;margin:10px 0;font-size:15px;color:#7a6440}
 .big .case{font-size:24px}.big .card h2{font-size:26px}.big .ans{font-size:21px}
@@ -69,13 +79,14 @@ svg{width:100%;height:auto;display:block}
 <body>
 <header>
 <h1 id="ttl">神經系統練習</h1>
-<div class="sub" id="sub">每人題目與選項順序不同；答案由老師在課堂上公布</div>
+<div class="sub" id="sub">每人題目順序不同；答案由老師在課堂上公布</div>
 </header>
 <main>
 <div id="flagBox"></div>
 
 <div class="tabs hide" id="tabsBar">
 <button id="tabA" class="on">填答統計</button>
+<button id="tabE">個人總分</button>
 <button id="tabB">題目與答案（投影）</button>
 <button id="tabC">未繳交名單</button>
 <button id="tabD">考試狀態／解鎖</button>
@@ -83,98 +94,110 @@ svg{width:100%;height:auto;display:block}
 
 <!-- ===== 學生頁 ===== -->
 <section id="viewS">
-  <div id="examWarn" class="hide">
-    <div class="warn">
-      <h3>⚠ 本次為「考試模式」</h3>
-      <div class="big-warn">這個頁面<b>只能開啟一次</b>。一旦你離開這個頁面 —— 切換到其他分頁或 App、接電話、按上一頁、重新整理、或關掉頁面 —— <b>本次作答就會失效，無法交卷</b>。</div>
-      <div style="margin-top:8px">如果真的被通知或來電打斷，請舉手告訴老師，老師可以幫你解除鎖定重新作答。</div>
-    </div>
-    <div class="tips">
-      <h3>開始前請先做這三件事</h3>
-      <ol id="tipList"></ol>
-    </div>
-    <label class="agree">
-      <input type="checkbox" id="agree"> 我已經做完上面三件事，也了解離開頁面就無法交卷
-    </label>
-  </div>
+<div id="examWarn" class="hide">
+<div class="warn">
+<h3>⚠ 本次為「考試模式」</h3>
+<div class="big-warn">這個頁面<b>只能開啟一次</b>。一旦你離開這個頁面 —— 切換到其他分頁或 App、接電話、按上一頁、重新整理、或關掉頁面 —— <b>本次作答就會失效，無法交卷</b>。</div>
+<div style="margin-top:8px">如果真的被通知或來電打斷，請舉手告訴老師，老師可以幫你解除鎖定重新作答。</div>
+</div>
+<div class="tips">
+<h3>開始前請先做這三件事</h3>
+<ol id="tipList"></ol>
+</div>
+<label class="agree">
+<input type="checkbox" id="agree"> 我已經做完上面三件事，也了解離開頁面就無法交卷
+</label>
+</div>
 
-  <div id="identBox" class="card">
-    <h2><span>開始作答</span></h2>
-    <div class="row">
-      <div class="col"><label for="sid">學號（必填）</label><input type="text" id="sid" autocomplete="off" placeholder="請填學號"></div>
-      <div class="col"><label for="nm">姓名（必填）</label><input type="text" id="nm" autocomplete="off" placeholder="請填真實姓名"></div>
-    </div>
-    <button class="btn" id="startBtn">開始作答</button>
-    <span class="note" id="identMsg"></span>
-    <div class="note" style="margin-top:8px">學號與姓名都要對得上班級名單才能作答；一個學號只能繳交一次。</div>
-  </div>
+<div id="identBox" class="card">
+<h2><span>開始作答</span></h2>
+<div class="row">
+<div class="col"><label for="sid">學號（必填）</label><input type="text" id="sid" autocomplete="off" placeholder="請填學號"></div>
+<div class="col"><label for="nm">姓名（必填）</label><input type="text" id="nm" autocomplete="off" placeholder="請填真實姓名"></div>
+</div>
+<button class="btn" id="startBtn">開始作答</button>
+<span class="note" id="identMsg"></span>
+<div class="note" style="margin-top:8px">學號與姓名都要對得上班級名單才能作答；一個學號只能繳交一次。</div>
+</div>
 
-  <div id="quizBox"></div>
+<div id="quizBox"></div>
 
-  <div id="doneBox" class="card done hide">
-    <div class="tick">✓</div>
-    <h2>答案已繳交</h2>
-    <div id="doneWho" class="note"></div>
-    <div style="font-size:18px;margin-top:6px">繳交時間：<b id="doneTime">—</b></div>
-    <p class="note" style="margin-top:12px">不能再修改或重複送出。分數與正確答案不在這裡顯示，由老師在課堂上公布。</p>
-  </div>
+<div id="doneBox" class="card done hide">
+<div class="tick">✓</div>
+<h2>答案已繳交</h2>
+<div id="doneWho" class="note"></div>
+<div style="font-size:18px;margin-top:6px">繳交時間：<b id="doneTime">—</b></div>
+<p class="note" style="margin-top:12px">不能再修改或重複送出。分數與正確答案不在這裡顯示，由老師在課堂上公布。</p>
+</div>
 
-  <div id="deadBox" class="card done dead hide">
-    <div class="tick">✕</div>
-    <h2>本次作答已失效</h2>
-    <div id="deadWhy" style="font-size:17px;margin-top:6px"></div>
-    <p class="note" style="margin-top:12px">請舉手告訴老師，老師可以在老師頁面幫你解除鎖定，解除後就能重新作答。</p>
-  </div>
+<div id="deadBox" class="card done dead hide">
+<div class="tick">✕</div>
+<h2>本次作答已失效</h2>
+<div id="deadWhy" style="font-size:17px;margin-top:6px"></div>
+<p class="note" style="margin-top:12px">請舉手告訴老師，老師可以在老師頁面幫你解除鎖定，解除後就能重新作答。</p>
+</div>
 </section>
 
 <!-- ===== 老師：填答統計 ===== -->
 <section id="viewA" class="hide big">
-  <div class="card">
-    <h2><span>填答統計</span></h2>
-    <button class="btn" id="statBtn">更新填答統計</button>
-    <button class="btn alt" id="csvBtn">匯出 CSV</button>
-    <span class="note" id="statMsg"></span>
-    <div id="statHead"></div>
-  </div>
-  <div id="stats"></div>
+<div class="card">
+<h2><span>填答統計</span></h2>
+<button class="btn" id="statBtn">更新填答統計</button>
+<button class="btn alt" id="csvBtn">匯出 CSV</button>
+<span class="note" id="statMsg"></span>
+<div id="statHead"></div>
+</div>
+<div id="cellBox"></div>
+<div id="stats"></div>
+</section>
+
+<!-- ===== 老師：個人總分 ===== -->
+<section id="viewE" class="hide">
+<div class="card">
+<h2><span>個人總分</span></h2>
+<button class="btn" id="scoreBtn">更新總分</button>
+<span class="note" id="scoreMsg"></span>
+<div id="scoreBox"></div>
+<div class="note" style="margin-top:8px">這一頁有姓名，投影時請切到「填答統計」分頁（那一頁不顯示姓名）。</div>
+</div>
 </section>
 
 <!-- ===== 老師：題目與答案 ===== -->
 <section id="viewB" class="hide big">
-  <div class="card">
-    <h2><span>題目與答案</span></h2>
-    <button class="btn alt" id="bankBtn">載入題庫</button>
-    <button class="btn alt" id="nextBtn">顯示下一題答案</button>
-    <button class="btn alt" id="resetBtn">全部隱藏</button>
-    <span class="note" id="bankMsg"></span>
-    <div class="note" style="margin-top:6px">這裡顯示的是題庫的原始順序；學生看到的順序每人不同。</div>
-  </div>
-  <div id="bankList"></div>
+<div class="card">
+<h2><span>題目與答案</span></h2>
+<button class="btn alt" id="bankBtn">載入題庫</button>
+<button class="btn alt" id="nextBtn">顯示下一題答案</button>
+<button class="btn alt" id="resetBtn">全部隱藏</button>
+<span class="note" id="bankMsg"></span>
+<div class="note" style="margin-top:6px">這裡顯示的是題庫的原始順序；學生看到的順序每人不同。</div>
+</div>
+<div id="bankList"></div>
 </section>
 
 <!-- ===== 老師：未繳交名單 ===== -->
 <section id="viewC" class="hide">
-  <div class="card">
-    <h2><span>未繳交名單</span></h2>
-    <button class="btn" id="missBtn">更新名單</button>
-    <span class="note" id="missMsg"></span>
-    <div id="missBox"></div>
-    <div class="note" style="margin-top:8px">對照「班級名單」分頁，列出還沒繳交的人。統計區不顯示任何人答了什麼。</div>
-  </div>
+<div class="card">
+<h2><span>未繳交名單</span></h2>
+<button class="btn" id="missBtn">更新名單</button>
+<span class="note" id="missMsg"></span>
+<div id="missBox"></div>
+<div class="note" style="margin-top:8px">對照「班級名單」分頁，列出還沒繳交的人。測試身分 test 不列入。</div>
+</div>
 </section>
 
 <!-- ===== 老師：考試狀態／解鎖 ===== -->
 <section id="viewD" class="hide">
-  <div class="card">
-    <h2><span>考試狀態／解鎖</span></h2>
-    <button class="btn" id="stateBtn">更新狀態</button>
-    <span class="note" id="stateMsg"></span>
-    <div id="stateBox"></div>
-    <div class="note" style="margin-top:10px">
-      手機跳出通知、來電、螢幕自動鎖定、切換輸入法、瀏覽器自動重載，都可能讓學生被誤判失效。
-      誤判時按「解除鎖定」，該學號就能重新作答（題目與選項順序和上次一樣）。
-    </div>
-  </div>
+<div class="card">
+<h2><span>考試狀態／解鎖</span></h2>
+<button class="btn" id="stateBtn">更新狀態</button>
+<span class="note" id="stateMsg"></span>
+<div id="stateBox"></div>
+<div class="note" style="margin-top:10px">
+手機跳出通知、來電、螢幕自動鎖定、切換輸入法、瀏覽器自動重載，都可能讓學生被誤判失效。
+誤判時按「解除鎖定」，該學號就能重新作答（題目順序和上次一樣）。
+</div>
+</div>
 </section>
 </main>
 
@@ -186,6 +209,9 @@ var LSKEY = "neuro_practice_v1";
 
 var LET = ["A","B","C","D","E","F"];
 var COLORS = ["#9c7e7a","#8f9e8b","#b8a58c","#8a9aa8","#b79ab0","#c4b6a6","#7c8c86"];
+var EVM_KEYS = ["E","V","M"];
+var EVM_LABEL = {E:"睜眼反應", V:"語言反應", M:"運動反應"};
+var EVM_FALLBACK = {E:["1","2","3","4"], V:["1","2","3","4","5","VT"], M:["1","2","3","4","5","6"]};
 var QS = [], picked = {}, lastStats = null, reveal = 0, BANK = [];
 var MODE = "", SID = "", NM = "", submitted = false, guardArmed = false, guardFired = false;
 
@@ -193,20 +219,20 @@ function esc(s){ return String(s).replace(/[&<>"]/g,function(c){return {'&':'&am
 function el(id){ return document.getElementById(id); }
 
 function qstr(params){
-  return Object.keys(params).map(function(k){
-    return encodeURIComponent(k) + "=" + encodeURIComponent(params[k]);
-  }).join("&");
+return Object.keys(params).map(function(k){
+return encodeURIComponent(k) + "=" + encodeURIComponent(params[k]);
+}).join("&");
 }
 function api(params){
-  if(!SUBMIT_URL) return Promise.reject(new Error("老師尚未設定送出網址"));
-  return fetch(SUBMIT_URL + "?" + qstr(params)).then(function(r){
-    return r.text().then(function(t){
-      var d;
-      try { d = JSON.parse(t); }
-      catch(e){ throw new Error("回應不是資料（HTTP " + r.status + "）：" + t.replace(/<[^>]*>/g," ").replace(/\s+/g," ").slice(0,80)); }
-      return d;
-    });
-  });
+if(!SUBMIT_URL) return Promise.reject(new Error("老師尚未設定送出網址"));
+return fetch(SUBMIT_URL + "?" + qstr(params)).then(function(r){
+return r.text().then(function(t){
+var d;
+try { d = JSON.parse(t); }
+catch(e){ throw new Error("回應不是資料（HTTP " + r.status + "）：" + t.replace(/<[^>]*>/g," ").replace(/\s+/g," ").slice(0,80)); }
+return d;
+});
+});
 }
 
 /* ===== 本機鎖定（容易被繞過，只是減少誤觸） ===== */
@@ -215,362 +241,482 @@ function readLocal(){ try{ return JSON.parse(localStorage.getItem(LSKEY) || "nul
 
 /* ===== 畫面切換 ===== */
 function showDone(who, time){
-  el("examWarn").className = "hide";
-  el("identBox").className = "card hide";
-  el("quizBox").innerHTML = "";
-  el("deadBox").className = "card done dead hide";
-  el("doneBox").className = "card done";
-  el("doneWho").textContent = who || "";
-  el("doneTime").textContent = time || "—";
+el("examWarn").className = "hide";
+el("identBox").className = "card hide";
+el("quizBox").innerHTML = "";
+el("deadBox").className = "card done dead hide";
+el("doneBox").className = "card done";
+el("doneWho").textContent = who || "";
+el("doneTime").textContent = time || "—";
 }
 function showDead(why){
-  el("examWarn").className = "hide";
-  el("identBox").className = "card hide";
-  el("quizBox").innerHTML = "";
-  el("doneBox").className = "card done hide";
-  el("deadBox").className = "card done dead";
-  el("deadWhy").textContent = why || "離開了作答頁面。";
+el("examWarn").className = "hide";
+el("identBox").className = "card hide";
+el("quizBox").innerHTML = "";
+el("doneBox").className = "card done hide";
+el("deadBox").className = "card done dead";
+el("deadWhy").textContent = why || "離開了作答頁面。";
 }
 
 function renderTips(tips){
-  var t = (tips && tips.length) ? tips : [
-    "開啟勿擾／專注模式。iPhone：從右上角往下滑開啟控制中心，點月亮圖示「專注模式／勿擾模式」。Android：從螢幕上方往下滑開啟快速設定，點「勿擾」圖示。",
-    "關掉其他 App，不要接電話，不要切換到其他分頁或 App。",
-    "螢幕不要讓它自動鎖定。考試只有大約 10 分鐘，中途不要放下手機。"
-  ];
-  // 試算表裡用 **文字** 包起來的部分，會渲染成紅字強調
-  function markup(s){
-    return esc(s).replace(/\*\*([^*]+)\*\*/g, '<span class="hot">$1</span>');
-  }
-  el("tipList").innerHTML = t.map(function(x){ return "<li>" + markup(x) + "</li>"; }).join("");
+var t = (tips && tips.length) ? tips : [
+"開啟勿擾／專注模式。iPhone：從右上角往下滑開啟控制中心，點月亮圖示「專注模式／勿擾模式」。Android：從螢幕上方往下滑開啟快速設定，點「勿擾」圖示。",
+"關掉其他 App，不要接電話，不要切換到其他分頁或 App。",
+"螢幕不要讓它自動鎖定。考試只有大約 10 分鐘，中途不要放下手機。"
+];
+function markup(s){
+return esc(s).replace(/\*\*([^*]+)\*\*/g, '<span class="hot">$1</span>');
+}
+el("tipList").innerHTML = t.map(function(x){ return "<li>" + markup(x) + "</li>"; }).join("");
 }
 
 /* ===== 考試模式守門 ===== */
 function reportVoid(why){
-  try{
-    fetch(SUBMIT_URL + "?" + qstr({action:"void", xh:SID, name:NM, why:why}), {keepalive:true});
-  }catch(e){}
+try{
+fetch(SUBMIT_URL + "?" + qstr({action:"void", xh:SID, name:NM, why:why}), {keepalive:true});
+}catch(e){}
 }
 function fireGuard(why){
-  if(MODE !== "考試" || !guardArmed || guardFired || submitted) return;
-  guardFired = true;
-  reportVoid(why);
-  showDead("偵測到你離開了作答頁面（" + why + "），本次作答已失效。");
+if(MODE !== "考試" || !guardArmed || guardFired || submitted) return;
+if(String(SID).toLowerCase() === "test") return;
+guardFired = true;
+reportVoid(why);
+showDead("偵測到你離開了作答頁面（" + why + "），本次作答已失效。");
 }
 function armGuard(){
-  if(MODE !== "考試") return;
-  setTimeout(function(){ guardArmed = true; }, 1500);
-  document.addEventListener("visibilitychange", function(){
-    if(document.visibilityState === "hidden") fireGuard("切換分頁或離開頁面");
-  });
-  window.addEventListener("blur", function(){ fireGuard("視窗失去焦點"); });
-  window.addEventListener("pagehide", function(){ fireGuard("關閉或離開頁面"); });
+if(MODE !== "考試") return;
+setTimeout(function(){ guardArmed = true; }, 1500);
+document.addEventListener("visibilitychange", function(){
+if(document.visibilityState === "hidden") fireGuard("切換分頁或離開頁面");
+});
+window.addEventListener("blur", function(){ fireGuard("視窗失去焦點"); });
+window.addEventListener("pagehide", function(){ fireGuard("關閉或離開頁面"); });
 }
 
 /* ===== 學生頁 ===== */
+function evmOptsOf(q){
+var o = q.evmOpts || EVM_FALLBACK;
+return {E:o.E || EVM_FALLBACK.E, V:o.V || EVM_FALLBACK.V, M:o.M || EVM_FALLBACK.M};
+}
 function renderQuiz(){
-  picked = {};
-  QS.forEach(function(q,i){ picked[i] = q.multi ? [] : null; });
-  var h = "";
-  QS.forEach(function(q,i){
-    h += '<div class="card"><h2><span>題 '+(i+1)+'</span>'+(q.multi?'　<span class="note">（可複選）</span>':'')+'</h2>'+
-      '<div class="case">'+esc(q.q)+'</div>'+
-      q.opts.map(function(t,j){
-        return '<button type="button" class="opt" data-i="'+i+'" data-j="'+j+'">'+(q.multi?'☐ ':'')+LET[j]+'. '+esc(t)+'</button>';
-      }).join('')+'</div>';
-  });
-  h += '<div class="card"><button class="btn" id="subBtn">送出作答</button> '+
-       '<button class="btn alt" id="copyBtn">複製我的作答</button> <span class="note" id="subMsg"></span>'+
-       '<div class="note" style="margin-top:6px">送出後就不能修改，請確認再按。</div></div>';
-  el("quizBox").innerHTML = h;
+picked = {};
+QS.forEach(function(q,i){ picked[i] = q.evm ? {E:"",V:"",M:""} : (q.multi ? [] : null); });
+var h = "";
+QS.forEach(function(q,i){
+h += '<div class="card"><h2><span>題 '+(i+1)+'</span>'+(q.evm?'':(q.multi?' <span class="note">（可複選）</span>':''))+'</h2>'+
+'<div class="case">'+esc(q.q)+'</div>';
+if(q.evm){
+var o = evmOptsOf(q);
+h += '<div class="note" style="margin-top:8px">E、V、M 三格都要選，才能送出。</div><div class="evm">';
+EVM_KEYS.forEach(function(k){
+h += '<div class="box" id="box_'+i+'_'+k+'">'+
+'<div class="ttl"><b>'+k+'</b>　'+EVM_LABEL[k]+'</div>'+
+'<div class="hint">'+(k==="V"?"插管無法評估選 VT":"請選一個分數")+'</div>'+
+'<select data-i="'+i+'" data-k="'+k+'"><option value="">請選擇</option>'+
+o[k].map(function(v){ return '<option value="'+esc(v)+'">'+esc(v)+'</option>'; }).join('')+
+'</select></div>';
+});
+h += '</div>';
+} else {
+h += q.opts.map(function(t,j){
+return '<button type="button" class="opt" data-i="'+i+'" data-j="'+j+'">'+(q.multi?'☐ ':'')+LET[j]+'. '+esc(t)+'</button>';
+}).join('');
+}
+h += '</div>';
+});
+h += '<div class="card"><button class="btn" id="subBtn">送出作答</button> '+
+'<button class="btn alt" id="copyBtn">複製我的作答</button> <span class="note" id="subMsg"></span>'+
+'<div class="note" style="margin-top:6px">送出後就不能修改，請確認再按。</div></div>';
+el("quizBox").innerHTML = h;
 
-  el("quizBox").addEventListener("click", function(ev){
-    var b = ev.target.closest("button.opt");
-    if(!b || b.disabled) return;
-    var i = +b.getAttribute("data-i"), j = +b.getAttribute("data-j");
-    if(QS[i].multi){
-      var k = picked[i].indexOf(j);
-      if(k >= 0) picked[i].splice(k,1); else picked[i].push(j);
-    } else { picked[i] = j; }
-    paint(i);
-  });
-  el("subBtn").onclick = submit;
-  el("copyBtn").onclick = copyMine;
+el("quizBox").addEventListener("click", function(ev){
+var b = ev.target.closest("button.opt");
+if(!b || b.disabled) return;
+var i = +b.getAttribute("data-i"), j = +b.getAttribute("data-j");
+if(QS[i].multi){
+var k = picked[i].indexOf(j);
+if(k >= 0) picked[i].splice(k,1); else picked[i].push(j);
+} else { picked[i] = j; }
+paint(i);
+});
+el("quizBox").addEventListener("change", function(ev){
+var s = ev.target;
+if(!s || s.tagName !== "SELECT") return;
+var i = +s.getAttribute("data-i"), k = s.getAttribute("data-k");
+picked[i][k] = s.value;
+el("box_"+i+"_"+k).className = s.value ? "box done" : "box";
+});
+el("subBtn").onclick = submit;
+el("copyBtn").onclick = copyMine;
 }
 function paint(i){
-  var q = QS[i];
-  el("quizBox").querySelectorAll('button.opt[data-i="'+i+'"]').forEach(function(x){
-    var j = +x.getAttribute("data-j");
-    var on = q.multi ? (picked[i].indexOf(j) >= 0) : (picked[i] === j);
-    x.className = on ? "opt sel" : "opt";
-    x.textContent = (q.multi ? (on ? "☑ " : "☐ ") : "") + LET[j] + ". " + q.opts[j];
-  });
+var q = QS[i];
+if(q.evm) return;
+el("quizBox").querySelectorAll('button.opt[data-i="'+i+'"]').forEach(function(x){
+var j = +x.getAttribute("data-j");
+var on = q.multi ? (picked[i].indexOf(j) >= 0) : (picked[i] === j);
+x.className = on ? "opt sel" : "opt";
+x.textContent = (q.multi ? (on ? "☑ " : "☐ ") : "") + LET[j] + ". " + q.opts[j];
+});
+}
+function evmMissing(i){
+var p = picked[i], miss = [];
+EVM_KEYS.forEach(function(k){ if(!p[k]) miss.push(k); });
+return miss;
 }
 function mine(i){
-  var q = QS[i];
-  if(q.multi) return picked[i].slice().sort().map(function(j){ return q.opts[j]; });
-  return picked[i] === null ? [] : [q.opts[picked[i]]];
+var q = QS[i];
+if(q.evm) return [];
+if(q.multi) return picked[i].slice().sort().map(function(j){ return q.opts[j]; });
+return picked[i] === null ? [] : [q.opts[picked[i]]];
+}
+function mineText(i){
+var q = QS[i];
+if(q.evm){
+var p = picked[i];
+return EVM_KEYS.map(function(k){ return k + (p[k] || "?"); }).join(" ");
+}
+var a = mine(i);
+return a.length ? a.join("＋") : "未答";
 }
 function copyMine(){
-  var out = SID + " " + NM + "｜" +
-    QS.map(function(q,i){ var a = mine(i); return "題"+(i+1)+" "+(a.length?a.join("＋"):"未答"); }).join("｜");
-  var msg = el("subMsg");
-  if(navigator.clipboard){ navigator.clipboard.writeText(out).then(function(){ msg.textContent = "已複製"; }, function(){ msg.textContent = out; }); }
-  else { msg.textContent = out; }
+var out = SID + " " + NM + "｜" +
+QS.map(function(q,i){ return "題"+(i+1)+" "+mineText(i); }).join("｜");
+var msg = el("subMsg");
+if(navigator.clipboard){ navigator.clipboard.writeText(out).then(function(){ msg.textContent = "已複製"; }, function(){ msg.textContent = out; }); }
+else { msg.textContent = out; }
 }
 
 function start(){
-  var sid = el("sid").value.trim(), nm = el("nm").value.trim(), msg = el("identMsg");
-  if(!sid){ msg.textContent = "請填學號"; return; }
-  if(!nm){ msg.textContent = "請填姓名"; return; }
-  if(MODE === "考試" && !el("agree").checked){ msg.textContent = "請先勾選「我已了解上面的規則」"; return; }
-  SID = sid; NM = nm;
-  msg.textContent = "檢查名單中…";
-  api({action:"quiz", xh:sid, name:nm}).then(function(d){
-    if(d.dead){ showDead(d.why || "本次作答已失效。"); return; }
-    if(!d.ok){ msg.textContent = d.why || "無法開始作答"; return; }
-    if(d.done){ saveLocal({sid:sid, name:nm, time:d.time}); showDone(nm, d.time); return; }
-    if(d.title){ el("ttl").textContent = d.title; document.title = d.title; }
-    if(d.mode) MODE = d.mode;
-    QS = d.qs || [];
-    msg.textContent = "";
-    el("examWarn").className = "hide";
-    el("identBox").querySelectorAll("input").forEach(function(x){ x.disabled = true; });
-    el("startBtn").disabled = true;
-    renderQuiz();
-    armGuard();
-  }, function(e){ msg.textContent = "連線失敗：" + e.message; });
+var sid = el("sid").value.trim(), nm = el("nm").value.trim(), msg = el("identMsg");
+if(!sid){ msg.textContent = "請填學號"; return; }
+if(!nm){ msg.textContent = "請填姓名"; return; }
+if(MODE === "考試" && !el("agree").checked){ msg.textContent = "請先勾選「我已了解上面的規則」"; return; }
+SID = sid; NM = nm;
+msg.textContent = "檢查名單中…";
+api({action:"quiz", xh:sid, name:nm}).then(function(d){
+if(d.dead){ showDead(d.why || "本次作答已失效。"); return; }
+if(!d.ok){ msg.textContent = d.why || "無法開始作答"; return; }
+if(d.done){ saveLocal({sid:sid, name:nm, time:d.time}); showDone(nm, d.time); return; }
+if(d.title){ el("ttl").textContent = d.title; document.title = d.title; }
+if(d.mode) MODE = d.mode;
+QS = d.qs || [];
+msg.textContent = "";
+el("examWarn").className = "hide";
+el("identBox").querySelectorAll("input").forEach(function(x){ x.disabled = true; });
+el("startBtn").disabled = true;
+renderQuiz();
+armGuard();
+}, function(e){ msg.textContent = "連線失敗：" + e.message; });
 }
 
 function submit(){
-  var msg = el("subMsg");
-  var miss = [];
-  QS.forEach(function(q,i){ if(!mine(i).length) miss.push(i+1); });
-  if(miss.length){ msg.textContent = "還有題目沒答：第 " + miss.join("、") + " 題"; return; }
-  var payload = QS.map(function(q,i){ return {no:q.no, a:mine(i)}; });
-  el("subBtn").disabled = true;
-  msg.textContent = "送出中…";
-  api({action:"submit", xh:SID, name:NM, payload:JSON.stringify(payload), ua:navigator.userAgent})
-  .then(function(d){
-    if(d.dead){ showDead(d.why || "本次作答已失效，無法交卷。"); return; }
-    if(!d.ok){ msg.textContent = d.why || "送出失敗"; el("subBtn").disabled = false; return; }
-    submitted = true;
-    // 測試身分不寫本機鎖定，方便重複測試
-    if(SID.toLowerCase() !== "test") saveLocal({sid:SID, name:NM, time:d.time});
-    showDone(NM, d.time);
-  }, function(e){
-    msg.textContent = "送出失敗（" + e.message + "），請改按「複製我的作答」交給老師";
-    el("subBtn").disabled = false;
-  });
+var msg = el("subMsg");
+var miss = [], missEvm = [];
+QS.forEach(function(q,i){
+if(q.evm){
+var m = evmMissing(i);
+if(m.length) missEvm.push("第 "+(i+1)+" 題（缺 "+m.join("、")+"）");
+} else if(!mine(i).length){ miss.push(i+1); }
+});
+if(missEvm.length){ msg.textContent = "請完成每一題的 E、V、M：" + missEvm.join("；"); return; }
+if(miss.length){ msg.textContent = "還有題目沒答：第 " + miss.join("、") + " 題"; return; }
+var payload = QS.map(function(q,i){
+return q.evm ? {no:q.no, evm:picked[i]} : {no:q.no, a:mine(i)};
+});
+el("subBtn").disabled = true;
+msg.textContent = "送出中…";
+api({action:"submit", xh:SID, name:NM, payload:JSON.stringify(payload), ua:navigator.userAgent})
+.then(function(d){
+if(d.dead){ showDead(d.why || "本次作答已失效，無法交卷。"); return; }
+if(!d.ok){ msg.textContent = d.why || "送出失敗"; el("subBtn").disabled = false; return; }
+submitted = true;
+if(SID.toLowerCase() !== "test") saveLocal({sid:SID, name:NM, time:d.time});
+showDone(NM, d.time);
+}, function(e){
+msg.textContent = "送出失敗（" + e.message + "），請改按「複製我的作答」交給老師";
+el("subBtn").disabled = false;
+});
 }
 
 function bootStudent(){
-  el("startBtn").onclick = start;
-  api({action:"mode"}).then(function(d){
-    if(d && d.ok){
-      MODE = d.mode;
-      if(d.title){ el("ttl").textContent = d.title; document.title = d.title; }
-      if(MODE === "考試"){
-        renderTips(d.tips);
-        el("examWarn").className = "";
-        el("sub").textContent = "考試模式：頁面只能開啟一次，離開頁面即無法交卷";
-      }
-    }
-  }, function(){});
+el("startBtn").onclick = start;
+api({action:"mode"}).then(function(d){
+if(d && d.ok){
+MODE = d.mode;
+if(d.title){ el("ttl").textContent = d.title; document.title = d.title; }
+if(MODE === "考試"){
+renderTips(d.tips);
+el("examWarn").className = "";
+el("sub").textContent = "考試模式：頁面只能開啟一次，離開頁面即無法交卷";
+}
+}
+}, function(){});
 
-  var L = readLocal();
-  if(!L || !L.sid) return;
-  SID = L.sid; NM = L.name || "";
-  el("sid").value = L.sid; el("nm").value = NM;
-  showDone(NM, L.time);
-  api({action:"status", xh:L.sid, name:NM}).then(function(d){
-    if(!d || !d.ok) return;
-    if(d.done){ el("doneTime").textContent = d.time; saveLocal({sid:L.sid, name:NM, time:d.time}); return; }
-    if(d.dead){ showDead("本次作答已失效（" + (d.why || "離開頁面") + "）。"); return; }
-    el("doneBox").className = "card done hide";
-    el("identBox").className = "card";
-    if(MODE === "考試"){ renderTips(null); el("examWarn").className = ""; }
-    el("identMsg").textContent = "試算表沒有你的紀錄，請重新作答一次";
-  }, function(){});
+var L = readLocal();
+if(!L || !L.sid) return;
+SID = L.sid; NM = L.name || "";
+el("sid").value = L.sid; el("nm").value = NM;
+showDone(NM, L.time);
+api({action:"status", xh:L.sid, name:NM}).then(function(d){
+if(!d || !d.ok) return;
+if(d.done){ el("doneTime").textContent = d.time; saveLocal({sid:L.sid, name:NM, time:d.time}); return; }
+if(d.dead){ showDead("本次作答已失效（" + (d.why || "離開頁面") + "）。"); return; }
+el("doneBox").className = "card done hide";
+el("identBox").className = "card";
+if(MODE === "考試"){ renderTips(null); el("examWarn").className = ""; }
+el("identMsg").textContent = "試算表沒有你的紀錄，請重新作答一次";
+}, function(){});
 }
 
 /* ===== 圓餅圖（手寫 SVG） ===== */
 function pieSvg(counts, keys){
-  var tot = 0; keys.forEach(function(k){ tot += counts[k]||0; });
-  if(!tot) return '<svg width="150" height="150" viewBox="0 0 150 150"><circle cx="75" cy="75" r="60" fill="#e8e2dc"/></svg>';
-  var a = -Math.PI/2, out = '<svg width="150" height="150" viewBox="0 0 150 150">';
-  var used = keys.filter(function(k){ return (counts[k]||0) > 0; });
-  used.forEach(function(k){
-    var n = counts[k], col = COLORS[keys.indexOf(k) % COLORS.length];
-    if(used.length === 1){ out += '<circle cx="75" cy="75" r="60" fill="'+col+'"/>'; return; }
-    var b = a + n/tot*2*Math.PI;
-    var x1 = 75+60*Math.cos(a), y1 = 75+60*Math.sin(a), x2 = 75+60*Math.cos(b), y2 = 75+60*Math.sin(b);
-    out += '<path d="M75 75 L'+x1+' '+y1+' A60 60 0 '+((b-a)>Math.PI?1:0)+' 1 '+x2+' '+y2+' Z" fill="'+col+'" stroke="#faf7f4" stroke-width="2"/>';
-    a = b;
-  });
-  return out + '</svg>';
+var tot = 0; keys.forEach(function(k){ tot += counts[k]||0; });
+if(!tot) return '<svg width="150" height="150" viewBox="0 0 150 150"><circle cx="75" cy="75" r="60" fill="#e8e2dc"/></svg>';
+var a = -Math.PI/2, out = '<svg width="150" height="150" viewBox="0 0 150 150">';
+var used = keys.filter(function(k){ return (counts[k]||0) > 0; });
+used.forEach(function(k){
+var n = counts[k], col = COLORS[keys.indexOf(k) % COLORS.length];
+if(used.length === 1){ out += '<circle cx="75" cy="75" r="60" fill="'+col+'"/>'; return; }
+var b = a + n/tot*2*Math.PI;
+var x1 = 75+60*Math.cos(a), y1 = 75+60*Math.sin(a), x2 = 75+60*Math.cos(b), y2 = 75+60*Math.sin(b);
+out += '<path d="M75 75 L'+x1+' '+y1+' A60 60 0 '+((b-a)>Math.PI?1:0)+' 1 '+x2+' '+y2+' Z" fill="'+col+'" stroke="#faf7f4" stroke-width="2"/>';
+a = b;
+});
+return out + '</svg>';
 }
 
 function renderFlags(d){
-  var h = "";
-  if(d.rosterN && d.rosterIdFilled === 0){
-    h += '<div class="flag"><b>⚠ 班級名單的「學號」欄目前是空的。</b>'+
-         '現在只用姓名比對身分，請提供含學號的學生名單並貼進「班級名單」分頁，才能啟用學號＋姓名的嚴格比對。'+
-         '（名單 '+d.rosterN+' 人，已填學號 0 人）</div>';
-  } else if(d.rosterN && d.rosterIdFilled < d.rosterN){
-    h += '<div class="flag"><b>部分名單缺學號：</b>名單 '+d.rosterN+' 人，只有 '+d.rosterIdFilled+' 人填了學號。'+
-         '沒填學號的那幾列只會比對姓名。</div>';
-  }
-  if(d.mode === "考試"){
-    h += '<div class="flag">目前是<b>考試模式</b>：學生頁面只能開一次，離開頁面即失效。誤判可在「考試狀態／解鎖」分頁解除。</div>';
-  }
-  el("flagBox").innerHTML = h;
+var h = "";
+if(d.rosterN && d.rosterIdFilled === 0){
+h += '<div class="flag"><b>⚠ 班級名單的「學號」欄目前是空的。</b>'+
+'現在只用姓名比對身分，請提供含學號的學生名單並貼進「班級名單」分頁，才能啟用學號＋姓名的嚴格比對。'+
+'（名單 '+d.rosterN+' 人，已填學號 0 人）</div>';
+} else if(d.rosterN && d.rosterIdFilled < d.rosterN){
+h += '<div class="flag"><b>部分名單缺學號：</b>名單 '+d.rosterN+' 人，只有 '+d.rosterIdFilled+' 人填了學號。'+
+'沒填學號的那幾列只會比對姓名。</div>';
+}
+if(d.mode === "考試"){
+h += '<div class="flag">目前是<b>考試模式</b>：學生頁面只能開一次，離開頁面即失效。誤判可在「考試狀態／解鎖」分頁解除。</div>';
+}
+el("flagBox").innerHTML = h;
+}
+
+/* ===== 老師：9 格答對率 ===== */
+function renderCells(d){
+var cs = d.cells || [];
+if(!cs.length){ el("cellBox").innerHTML = ""; return; }
+var h = '<div class="card"><h2><span>各格答對率</span>（E／V／M 分開看）</h2>'+
+'<table><tr><th>格</th><th>項目</th><th>正解</th><th>答對</th><th>作答</th><th>答對率</th></tr>';
+var sorted = cs.slice().sort(function(a,b){ return a.rate - b.rate; });
+cs.forEach(function(c){
+var weak = (c.rate < 60) ? ' style="color:#a8686a;font-weight:bold"' : '';
+h += '<tr><td>'+esc(c.key)+'</td><td>'+esc(c.cell)+' '+esc(c.label)+'</td><td>'+esc(c.ans)+'</td>'+
+'<td>'+c.right+'</td><td>'+c.n+'</td><td'+weak+'>'+c.rate+'%</td></tr>';
+});
+h += '</table>';
+if(sorted.length) h += '<p style="margin-top:8px">最弱的一格：<b>'+esc(sorted[0].key)+'（'+esc(sorted[0].label)+'）'+sorted[0].rate+'%</b></p>';
+h += '</div>';
+cs.forEach(function(c){
+var keys = Object.keys(c.counts);
+keys.sort(function(a,b){ return (a==="未答"?1:0)-(b==="未答"?1:0) || String(a).localeCompare(String(b)); });
+h += '<div class="card"><h2><span>'+esc(c.key)+'</span> '+esc(c.label)+' 答對率 '+c.rate+'%（'+c.right+'／'+c.n+'）</h2>'+
+'<div class="bar'+(c.rate<60?' weak':'')+'"><i style="width:'+c.rate+'%"></i></div>'+
+'<div class="pies"><div class="pie">'+pieSvg(c.counts, keys)+'<br><div class="lg">';
+keys.forEach(function(k,j){
+h += '<div><i style="background:'+COLORS[j%COLORS.length]+'"></i>'+esc(k)+'：'+(c.counts[k]||0)+' 人'+
+(String(k).toUpperCase()===String(c.ans).toUpperCase()?' ✓':'')+'</div>';
+});
+h += '</div></div></div></div>';
+});
+el("cellBox").innerHTML = h;
 }
 
 function renderStats(d){
-  lastStats = d;
-  el("statHead").innerHTML =
-    '<p><b>已繳交：'+d.n+' 人</b>　名單 '+d.rosterN+' 人　未繳交 '+(d.missing||[]).length+' 人'+
-    '<br>全對 '+d.allRight+' 人 ／ 有錯 '+d.someWrong+' 人</p>'+
-    '<p class="note">模式 '+d.mode+'　適用班級 '+(d.conf.cls||"整份名單")+'　抽題數 '+d.conf.pick+'　類別 '+(d.conf.cats||"全部")+
-    '　開放時間 '+((d.conf.start||d.conf.end) ? (d.conf.start||"不限")+" ～ "+(d.conf.end||"不限") : "不限制")+
-    '　更新 '+d.updated+'（統計不顯示姓名）</p>';
-  var h = "";
-  (d.perQ||[]).forEach(function(q){
-    var keys = q.opts.slice();
-    Object.keys(q.counts).forEach(function(k){ if(keys.indexOf(k) < 0) keys.push(k); });
-    h += '<div class="card"><h2><span>'+esc(q.no)+'</span>　答對率 '+q.rate+'%（'+q.right+'／'+q.n+'）</h2>'+
-      '<div class="bar"><i style="width:'+q.rate+'%"></i></div>'+
-      '<div class="case" style="margin-top:8px">'+esc(q.q)+'</div>'+
-      '<div class="pies"><div class="pie">'+pieSvg(q.counts, keys)+'<br><div class="lg">';
-    keys.forEach(function(k,j){
-      var n = q.counts[k] || 0, right = q.ans.indexOf(k) >= 0;
-      if(!n && !right) return;
-      h += '<div><i style="background:'+COLORS[j%COLORS.length]+'"></i>'+esc(k)+'：'+n+' 人'+(right?' ✓':'')+'</div>';
-    });
-    h += '</div></div></div></div>';
-  });
-  el("stats").innerHTML = h || '<p class="note">還沒有人繳交。</p>';
+lastStats = d;
+var sc = d.scoring || {base:"?", per:"?"};
+el("statHead").innerHTML =
+'<p><b>已繳交：'+d.n+' 人</b> 名單 '+d.rosterN+' 人 未繳交 '+(d.missing||[]).length+' 人'+
+'<br>全對 '+d.allRight+' 人 ／ 有錯 '+d.someWrong+' 人 平均總分 '+d.avg+' 分</p>'+
+'<p class="note">計分：交卷基本分 '+sc.base+' 分＋每格 '+sc.per+' 分'+
+' 模式 '+d.mode+' 適用班級 '+(d.conf.cls||"整份名單")+' 抽題數 '+d.conf.pick+' 類別 '+(d.conf.cats||"全部")+
+' 開放時間 '+((d.conf.start||d.conf.end) ? (d.conf.start||"不限")+" ～ "+(d.conf.end||"不限") : "不限制")+
+' 更新 '+d.updated+'（統計不顯示姓名；測試身分 test 不計入）</p>';
+var h = "";
+(d.perQ||[]).forEach(function(q){
+h += '<div class="card"><h2><span>'+esc(q.no)+'</span> 整題全對率 '+q.rate+'%（'+q.right+'／'+q.n+'）</h2>'+
+'<div class="bar"><i style="width:'+q.rate+'%"></i></div>'+
+'<div class="case" style="margin-top:8px">'+esc(q.q)+'</div>';
+if(q.evm){
+h += '<div class="ans">正解：E'+esc(q.evmAns.E)+' V'+esc(q.evmAns.V)+' M'+esc(q.evmAns.M)+
+'　<span class="note">各格的分布圖請看上方「各格答對率」</span></div>';
+} else {
+var keys = (q.opts||[]).slice();
+Object.keys(q.counts).forEach(function(k){ if(keys.indexOf(k) < 0) keys.push(k); });
+h += '<div class="pies"><div class="pie">'+pieSvg(q.counts, keys)+'<br><div class="lg">';
+keys.forEach(function(k,j){
+var n = q.counts[k] || 0, right = q.ans.indexOf(k) >= 0;
+if(!n && !right) return;
+h += '<div><i style="background:'+COLORS[j%COLORS.length]+'"></i>'+esc(k)+'：'+n+' 人'+(right?' ✓':'')+'</div>';
+});
+h += '</div></div></div>';
+}
+h += '</div>';
+});
+el("stats").innerHTML = h || '<p class="note">還沒有人繳交。</p>';
+}
+
+function renderScores(d){
+var s = d.scores || [];
+var sc = d.scoring || {};
+var h = '<p>已繳交 '+s.length+' 人 平均 '+d.avg+' 分（交卷基本分 '+sc.base+' ＋ 每格 '+sc.per+' 分）</p>';
+if(!s.length){ h += '<p class="note">還沒有人繳交。</p>'; }
+else {
+h += '<table><tr><th>學號</th><th>姓名</th><th>總分</th><th>答對格數</th><th>總格數</th><th>整題全對</th><th>繳交時間</th></tr>';
+s.forEach(function(r){
+h += '<tr><td>'+esc(r.id)+'</td><td>'+esc(r.name)+'</td><td><b>'+r.score+'</b></td>'+
+'<td>'+r.cellsRight+'</td><td>'+r.cellsTotal+'</td><td>'+r.right+'／'+r.total+'</td><td>'+esc(r.time)+'</td></tr>';
+});
+h += '</table>';
+}
+el("scoreBox").innerHTML = h;
+el("scoreMsg").textContent = "已更新 " + (d.updated || "");
 }
 
 function renderMissing(d){
-  var m = d.missing || [];
-  el("missBox").innerHTML = '<p><b>未繳交 '+m.length+' 人</b>（名單 '+d.rosterN+' 人，已繳交 '+d.n+' 人）</p>'+
-    (m.length ? '<div class="names">'+m.map(function(x){ return '<span>'+esc(x)+'</span>'; }).join('')+'</div>'
-              : '<p class="ok">全班都繳交了。</p>');
-  el("missMsg").textContent = "已更新 " + (d.updated || "");
+var m = d.missing || [];
+el("missBox").innerHTML = '<p><b>未繳交 '+m.length+' 人</b>（名單 '+d.rosterN+' 人，已繳交 '+d.n+' 人）</p>'+
+(m.length ? '<div class="names">'+m.map(function(x){ return '<span>'+esc(x)+'</span>'; }).join('')+'</div>'
+: '<p class="ok">全班都繳交了。</p>');
+el("missMsg").textContent = "已更新 " + (d.updated || "");
 }
 
 function renderStates(d){
-  var st = d.states || [];
-  var h = '<p>模式：<b>'+d.mode+'</b>　目前有狀態紀錄 '+st.length+' 筆</p>';
-  if(!st.length){
-    h += '<p class="note">還沒有人開始作答，或沒有人被鎖定。</p>';
-  } else {
-    h += '<table><tr><th>學號</th><th>姓名</th><th>狀態</th><th>開始</th><th>最後更新</th><th>原因</th><th>已解鎖次數</th><th>動作</th></tr>';
-    st.forEach(function(r){
-      var cls = r.st === "已失效" ? ' style="color:#a8686a;font-weight:bold"' : '';
-      h += '<tr><td>'+esc(r.id)+'</td><td>'+esc(r.name)+'</td><td'+cls+'>'+esc(r.st)+'</td>'+
-           '<td>'+esc(r.start)+'</td><td>'+esc(r.upd)+'</td><td class="l">'+esc(r.why||"")+'</td><td>'+r.un+'</td>'+
-           '<td>'+(r.st==="已失效" ? '<button class="btn sm unlock" data-id="'+esc(r.id)+'">解除鎖定</button>' : '—')+'</td></tr>';
-    });
-    h += '</table>';
-  }
-  el("stateBox").innerHTML = h;
-  el("stateBox").querySelectorAll("button.unlock").forEach(function(b){
-    b.onclick = function(){
-      b.disabled = true;
-      el("stateMsg").textContent = "解鎖中…";
-      api({action:"unlock", xh:b.getAttribute("data-id")}).then(function(d2){
-        el("stateMsg").textContent = d2.why || (d2.ok ? "已解鎖" : "解鎖失敗");
-        loadStats();
-      }, function(e){ el("stateMsg").textContent = "解鎖失敗：" + e.message; b.disabled = false; });
-    };
-  });
+var st = d.states || [];
+var h = '<p>模式：<b>'+d.mode+'</b> 目前有狀態紀錄 '+st.length+' 筆</p>';
+if(!st.length){
+h += '<p class="note">還沒有人開始作答，或沒有人被鎖定。</p>';
+} else {
+h += '<table><tr><th>學號</th><th>姓名</th><th>狀態</th><th>開始</th><th>最後更新</th><th>原因</th><th>已解鎖次數</th><th>動作</th></tr>';
+st.forEach(function(r){
+var cls = r.st === "已失效" ? ' style="color:#a8686a;font-weight:bold"' : '';
+h += '<tr><td>'+esc(r.id)+'</td><td>'+esc(r.name)+'</td><td'+cls+'>'+esc(r.st)+'</td>'+
+'<td>'+esc(r.start)+'</td><td>'+esc(r.upd)+'</td><td class="l">'+esc(r.why||"")+'</td><td>'+r.un+'</td>'+
+'<td>'+(r.st==="已失效" ? '<button class="btn sm unlock" data-id="'+esc(r.id)+'">解除鎖定</button>' : '—')+'</td></tr>';
+});
+h += '</table>';
+}
+el("stateBox").innerHTML = h;
+el("stateBox").querySelectorAll("button.unlock").forEach(function(b){
+b.onclick = function(){
+b.disabled = true;
+el("stateMsg").textContent = "解鎖中…";
+api({action:"unlock", xh:b.getAttribute("data-id")}).then(function(d2){
+el("stateMsg").textContent = d2.why || (d2.ok ? "已解鎖" : "解鎖失敗");
+loadStats();
+}, function(e){ el("stateMsg").textContent = "解鎖失敗：" + e.message; b.disabled = false; });
+};
+});
 }
 
 function loadStats(){
-  var msg = el("statMsg");
-  msg.textContent = "讀取中…";
-  el("stateMsg").textContent = "讀取中…";
-  api({action:"stats"}).then(function(d){
-    if(!d.ok){ msg.textContent = "讀取失敗：" + (d.why||"後端回了錯誤"); return; }
-    renderFlags(d);
-    renderStats(d);
-    renderMissing(d);
-    renderStates(d);
-    msg.textContent = "已更新 " + new Date().toLocaleTimeString("zh-TW");
-    el("stateMsg").textContent = "已更新 " + (d.updated || "");
-  }, function(e){
-    msg.textContent = "讀取失敗：" + e.message;
-    el("stateMsg").textContent = "讀取失敗：" + e.message;
-  });
+var msg = el("statMsg");
+msg.textContent = "讀取中…";
+el("stateMsg").textContent = "讀取中…";
+api({action:"stats"}).then(function(d){
+if(!d.ok){ msg.textContent = "讀取失敗：" + (d.why||"後端回了錯誤"); return; }
+renderFlags(d);
+renderCells(d);
+renderStats(d);
+renderScores(d);
+renderMissing(d);
+renderStates(d);
+msg.textContent = "已更新 " + new Date().toLocaleTimeString("zh-TW");
+el("stateMsg").textContent = "已更新 " + (d.updated || "");
+}, function(e){
+msg.textContent = "讀取失敗：" + e.message;
+el("stateMsg").textContent = "讀取失敗：" + e.message;
+});
 }
 
 function exportCsv(){
-  if(!lastStats){ el("statMsg").textContent = "請先按「更新填答統計」"; return; }
-  var d = lastStats, L = [];
-  L.push(["題號","題幹","正解","作答人數","答對人數","答對率%"]);
-  (d.perQ||[]).forEach(function(q){ L.push([q.no, q.q, q.ans.join("＋"), q.n, q.right, q.rate]); });
-  L.push([]);
-  L.push(["題號","選項","選的人數","是否正解"]);
-  (d.perQ||[]).forEach(function(q){
-    var keys = q.opts.slice();
-    Object.keys(q.counts).forEach(function(k){ if(keys.indexOf(k) < 0) keys.push(k); });
-    keys.forEach(function(k){ L.push([q.no, k, q.counts[k]||0, q.ans.indexOf(k)>=0 ? "正解" : ""]); });
-  });
-  L.push([]);
-  L.push(["未繳交名單"]);
-  (d.missing||[]).forEach(function(x){ L.push([x]); });
-  L.push([]);
-  L.push(["作答狀態","學號","姓名","狀態","原因"]);
-  (d.states||[]).forEach(function(r){ L.push(["", r.id, r.name, r.st, r.why||""]); });
-  var csv = "﻿" + L.map(function(r){
-    return r.map(function(c){ return '"' + String(c === undefined ? "" : c).replace(/"/g,'""') + '"'; }).join(",");
-  }).join("\r\n");
-  var a = document.createElement("a");
-  a.href = URL.createObjectURL(new Blob([csv], {type:"text/csv;charset=utf-8"}));
-  a.download = "神經系統練習_統計.csv";
-  a.click();
+if(!lastStats){ el("statMsg").textContent = "請先按「更新填答統計」"; return; }
+var d = lastStats, L = [];
+L.push(["格","項目","正解","作答人數","答對人數","答對率%"]);
+(d.cells||[]).forEach(function(c){ L.push([c.key, c.cell+" "+c.label, c.ans, c.n, c.right, c.rate]); });
+L.push([]);
+L.push(["格","學生填的值","人數","是否正解"]);
+(d.cells||[]).forEach(function(c){
+Object.keys(c.counts).forEach(function(k){
+L.push([c.key, k, c.counts[k], String(k).toUpperCase()===String(c.ans).toUpperCase() ? "正解" : ""]);
+});
+});
+L.push([]);
+L.push(["題號","題幹","正解","作答人數","整題全對人數","整題全對率%"]);
+(d.perQ||[]).forEach(function(q){ L.push([q.no, q.q, (q.ans||[]).join("＋"), q.n, q.right, q.rate]); });
+L.push([]);
+L.push(["學號","姓名","總分","答對格數","總格數","繳交時間"]);
+(d.scores||[]).forEach(function(r){ L.push([r.id, r.name, r.score, r.cellsRight, r.cellsTotal, r.time]); });
+L.push([]);
+L.push(["未繳交名單"]);
+(d.missing||[]).forEach(function(x){ L.push([x]); });
+L.push([]);
+L.push(["作答狀態","學號","姓名","狀態","原因"]);
+(d.states||[]).forEach(function(r){ L.push(["", r.id, r.name, r.st, r.why||""]); });
+var csv = "﻿" + L.map(function(r){
+return r.map(function(c){ return '"' + String(c === undefined ? "" : c).replace(/"/g,'""') + '"'; }).join(",");
+}).join("\r\n");
+var a = document.createElement("a");
+a.href = URL.createObjectURL(new Blob([csv], {type:"text/csv;charset=utf-8"}));
+a.download = "神經系統練習_統計.csv";
+a.click();
 }
 
 /* ===== 老師：題目與答案 ===== */
 function renderBank(){
-  var h = "";
-  BANK.forEach(function(q,i){
-    h += '<div class="card"><h2><span>'+esc(q.no)+'</span>　<span class="note">'+esc(q.cat)+'／'+esc(q.lvl)+'</span></h2>'+
-      '<div class="case">'+esc(q.q)+'</div>'+
-      q.opts.map(function(t,j){ return '<div style="margin:6px 0">'+LET[j]+'. '+esc(t)+'</div>'; }).join('')+
-      (i < reveal ? '<div class="ans"><span class="ok">答案：'+esc(q.ans.join("＋"))+'</span><br>'+esc(q.why)+'</div>' : '')+
-      '</div>';
-  });
-  el("bankList").innerHTML = h || '<p class="note">按「載入題庫」。</p>';
+var h = "";
+BANK.forEach(function(q,i){
+h += '<div class="card"><h2><span>'+esc(q.no)+'</span> <span class="note">'+esc(q.cat)+'／'+esc(q.lvl)+'</span></h2>'+
+'<div class="case">'+esc(q.q)+'</div>';
+if(!q.evm){
+h += q.opts.map(function(t,j){ return '<div style="margin:6px 0">'+LET[j]+'. '+esc(t)+'</div>'; }).join('');
+} else {
+h += '<div class="note" style="margin-top:6px">學生是 E／V／M 三格分開選。</div>';
+}
+if(i < reveal){
+var ansTxt = q.evm ? ("E"+q.evmAns.E+" V"+q.evmAns.V+" M"+q.evmAns.M) : q.ans.join("＋");
+h += '<div class="ans"><span class="ok">答案：'+esc(ansTxt)+'</span><br>'+esc(q.why)+'</div>';
+}
+h += '</div>';
+});
+el("bankList").innerHTML = h || '<p class="note">按「載入題庫」。</p>';
 }
 function loadBank(){
-  var msg = el("bankMsg");
-  msg.textContent = "讀取中…";
-  api({action:"bank"}).then(function(d){
-    if(!d.ok){ msg.textContent = "讀取失敗：" + (d.why||""); return; }
-    BANK = d.items || []; reveal = 0; renderBank();
-    msg.textContent = "共 " + BANK.length + " 題（啟用）";
-  }, function(e){ msg.textContent = "讀取失敗：" + e.message; });
+var msg = el("bankMsg");
+msg.textContent = "讀取中…";
+api({action:"bank"}).then(function(d){
+if(!d.ok){ msg.textContent = "讀取失敗：" + (d.why||""); return; }
+BANK = d.items || []; reveal = 0; renderBank();
+msg.textContent = "共 " + BANK.length + " 題（啟用）";
+}, function(e){ msg.textContent = "讀取失敗：" + e.message; });
 }
 
 /* ===== 分頁 ===== */
-var tabs = {tabA:"viewA", tabB:"viewB", tabC:"viewC", tabD:"viewD"};
+var tabs = {tabA:"viewA", tabE:"viewE", tabB:"viewB", tabC:"viewC", tabD:"viewD"};
 Object.keys(tabs).forEach(function(k){
-  el(k).onclick = function(){
-    Object.keys(tabs).forEach(function(j){
-      el(j).className = (j === k) ? "on" : "";
-      var big = (j === "tabA" || j === "tabB") ? " big" : "";
-      el(tabs[j]).className = (j === k) ? big.trim() : ("hide" + big);
-    });
-    if(k === "tabB" && !BANK.length) loadBank();
-  };
+el(k).onclick = function(){
+Object.keys(tabs).forEach(function(j){
+el(j).className = (j === k) ? "on" : "";
+var big = (j === "tabA" || j === "tabB") ? " big" : "";
+el(tabs[j]).className = (j === k) ? big.trim() : ("hide" + big);
+});
+if(k === "tabB" && !BANK.length) loadBank();
+};
 });
 
 el("statBtn").onclick = loadStats;
 el("csvBtn").onclick = exportCsv;
+el("scoreBtn").onclick = loadStats;
 el("missBtn").onclick = loadStats;
 el("stateBtn").onclick = loadStats;
 el("bankBtn").onclick = loadBank;
@@ -578,19 +724,20 @@ el("nextBtn").onclick = function(){ reveal = Math.min(BANK.length, reveal+1); re
 el("resetBtn").onclick = function(){ reveal = 0; renderBank(); };
 
 function applyMode(){
-  var teacher = (location.hash === "#teacher");
-  el("tabsBar").className = teacher ? "tabs" : "tabs hide";
-  if(teacher){
-    el("viewS").className = "hide";
-    el("tabA").click();
-    loadStats();
-  } else {
-    el("viewS").className = "";
-    el("viewA").className = "hide big";
-    el("viewB").className = "hide big";
-    el("viewC").className = "hide";
-    el("viewD").className = "hide";
-  }
+var teacher = (location.hash === "#teacher");
+el("tabsBar").className = teacher ? "tabs" : "tabs hide";
+if(teacher){
+el("viewS").className = "hide";
+el("tabA").click();
+loadStats();
+} else {
+el("viewS").className = "";
+el("viewA").className = "hide big";
+el("viewB").className = "hide big";
+el("viewC").className = "hide";
+el("viewD").className = "hide";
+el("viewE").className = "hide";
+}
 }
 window.addEventListener("hashchange", function(){ location.reload(); });
 applyMode();
