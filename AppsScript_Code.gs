@@ -96,7 +96,7 @@ function bank_() {
     out.push({
       no: no, q: s_(v[i][1]), opts: opts, ans: ans, multi: ans.length > 1,
       evm: isEvm, evmAns: isEvm ? { E: eE, V: eV, M: eM } : null,
-      why: s_(v[i][4]), cat: s_(v[i][5]), lvl: s_(v[i][7])
+      why: s_(v[i][4]), cat: s_(v[i][5])
     });
   }
   return out;
@@ -217,12 +217,12 @@ function pickFor_(seed) {
     /* 三格題：選項順序固定 1→6，不打亂（打亂很難用）。只有題目順序隨機。 */
     if (x.evm) {
       return {
-        no: x.no, q: x.q, evm: true, lvl: x.lvl, cat: x.cat,
+        no: x.no, q: x.q, evm: true, cat: x.cat,
         evmOpts: EVM_OPTS, evmLabel: EVM_LABEL
       };
     }
     return {
-      no: x.no, q: x.q, multi: x.multi, evm: false, lvl: x.lvl, cat: x.cat,
+      no: x.no, q: x.q, multi: x.multi, evm: false, cat: x.cat,
       opts: shuffle_(x.opts, seedRand_("O|" + seed + "|" + x.no))
     };
   });
