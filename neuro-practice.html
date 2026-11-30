@@ -82,12 +82,14 @@ svg{width:100%;height:auto;display:block}
 </header>
 <main>
 <div id="flagBox"></div>
+<div id="winTop" class="hide"></div>
 
 <div class="tabs hide" id="tabsBar">
 <button id="tabA" class="on">填答統計</button>
 <button id="tabB">題目與答案（投影）</button>
 <button id="tabC">未繳交名單</button>
 <button id="tabD">考試狀態／解鎖</button>
+<button id="tabE">測驗開關</button>
 </div>
 
 <!-- ===== 學生頁 ===== -->
@@ -183,6 +185,29 @@ svg{width:100%;height:auto;display:block}
 <div class="note" style="margin-top:10px">
 手機跳出通知、來電、螢幕自動鎖定、切換輸入法、瀏覽器自動重載，都可能讓學生被誤判失效。
 誤判時按「解除鎖定」，該學號就能重新作答（題目順序和上次一樣）。
+</div>
+</div>
+</section>
+
+<!-- ===== 老師：測驗開關 ===== -->
+<section id="viewE" class="hide">
+<div class="card">
+<h2><span>測驗開關</span></h2>
+<div id="winBadge" class="note">讀取中…</div>
+<div id="winDetail" class="note" style="margin-top:8px"></div>
+<label for="pw" style="margin-top:14px">老師密碼（只有按開關時才需要）</label>
+<input type="password" id="pw" autocomplete="off" placeholder="請輸入老師密碼" style="width:100%;max-width:280px;padding:8px;border:1px solid var(--line);border-radius:8px;font-size:16px">
+<div style="margin-top:10px">
+<button class="btn" id="openBtn">開啟測驗</button>
+<button class="btn alt" id="closeBtn">關閉測驗</button>
+<button class="btn alt" id="winBtn">更新狀態</button>
+</div>
+<div id="confirmBar" class="hide"></div>
+<div class="note" id="winMsg" style="margin-top:8px"></div>
+<div class="note" style="margin-top:12px">
+開啟測驗＝把「設定」分頁的開放開始時間、開放結束時間<b>都清空</b>（不限制，隨時可作答）。<br>
+關閉測驗＝把<b>開放結束時間</b>設成按下去的當時時間，之後沒有人能再開始或交卷。<br>
+密碼放在「設定」分頁的「老師密碼」那一格，要換密碼直接改那一格，網頁不用改。
 </div>
 </div>
 </section>
@@ -659,7 +684,7 @@ msg.textContent = "類別「" + (d.cats||"全部") + "」共 " + BANK.length + "
 }
 
 /* ===== 分頁 ===== */
-var tabs = {tabA:"viewA", tabB:"viewB", tabC:"viewC", tabD:"viewD"};
+var tabs = {tabA:"viewA", tabB:"viewB", tabC:"viewC", tabD:"viewD", tabE:"viewE"};
 Object.keys(tabs).forEach(function(k){
 el(k).onclick = function(){
 Object.keys(tabs).forEach(function(j){
@@ -668,6 +693,7 @@ var big = (j === "tabA" || j === "tabB") ? " big" : "";
 el(tabs[j]).className = (j === k) ? big.trim() : ("hide" + big);
 });
 if(k === "tabB" && !BANK.length) loadBank();
+if(k === "tabE") loadWin();
 };
 });
 
@@ -676,6 +702,80 @@ el("csvBtn").onclick = exportCsv;
 el("missBtn").onclick = loadStats;
 el("stateBtn").onclick = loadStats;
 el("bankBtn").onclick = loadBank;
+
+/* ===== 測驗開關 ===== */
+var BADGE = "display:inline-block;font-size:22px;font-weight:bold;padding:10px 18px;border-radius:10px;border:2px solid;";
+function renderWin(d){
+var b = el("winBadge"), top = el("winTop");
+if(!d || !d.ok){
+b.textContent = "狀態未知";
+b.style.cssText = BADGE + "background:#efe9e4;color:#4a4744;border-color:#d8cfc7";
+el("winDetail").textContent = (d && d.why) || "";
+return;
+}
+if(d.open){
+b.textContent = "● 開放中（學生可以作答）";
+b.style.cssText = BADGE + "background:#eaf0e8;color:#4c5e49;border-color:#7d8f7a";
+top.className = "flag";
+top.style.cssText = "border-color:#7d8f7a;background:#eaf0e8;color:#4c5e49;font-size:17px";
+top.textContent = "測驗狀態：開放中（學生可以作答）";
+} else {
+b.textContent = "● 已關閉（學生無法作答）";
+b.style.cssText = BADGE + "background:#f6ecec;color:#8e4f51;border-color:#a8686a";
+top.className = "flag";
+top.style.cssText = "border-color:#a8686a;background:#f6ecec;color:#8e4f51;font-size:17px";
+top.textContent = "測驗狀態：已關閉（學生無法作答）";
+}
+el("winDetail").textContent = "開放開始：" + (d.start || "不限制") + "｜開放結束：" + (d.end || "不限制") +
+"｜後端現在時間：" + (d.now || "") + (d.open ? "" : "｜" + (d.why || ""));
+}
+function loadWin(){
+el("winMsg").textContent = "讀取狀態中…";
+api({action:"winstate"}).then(function(d){
+renderWin(d);
+el("winMsg").textContent = "已更新 " + new Date().toLocaleTimeString("zh-TW");
+}, function(e){ el("winMsg").textContent = "讀取失敗：" + e.message; });
+}
+function postApi(obj){
+if(!SUBMIT_URL) return Promise.reject(new Error("老師尚未設定送出網址"));
+return fetch(SUBMIT_URL, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body:JSON.stringify(obj)})
+.then(function(r){
+return r.text().then(function(x){
+try { return JSON.parse(x); }
+catch(e){ throw new Error("回應不是資料（HTTP " + r.status + "）：" + x.replace(/<[^>]*>/g," ").replace(/\s+/g," ").slice(0,80)); }
+});
+});
+}
+function runWin(act){
+var pw = el("pw").value.trim();
+if(!pw){ el("winMsg").textContent = "請先輸入老師密碼"; return; }
+el("winMsg").textContent = "執行中…";
+el("openBtn").disabled = true; el("closeBtn").disabled = true;
+postApi({action:act, pw:pw}).catch(function(){ return api({action:act, pw:pw}); })
+.then(function(d){
+el("openBtn").disabled = false; el("closeBtn").disabled = false;
+if(!d || !d.ok){ el("winMsg").textContent = "沒有執行：" + ((d && d.why) || "後端回了錯誤"); return; }
+renderWin(d);
+el("pw").value = "";
+el("winMsg").textContent = d.why || "已完成";
+}, function(e){
+el("openBtn").disabled = false; el("closeBtn").disabled = false;
+el("winMsg").textContent = "失敗：" + e.message;
+});
+}
+function askWin(act){
+var isOpen = (act === "open"), bar = el("confirmBar");
+bar.className = "flag";
+bar.innerHTML = "<b>" + (isOpen ? "確定要「開啟測驗」嗎？開啟後學生隨時可以作答。" : "確定要「關閉測驗」嗎？關閉後學生無法再開始或交卷。") + "</b><br>" +
+'<button class="btn sm" id="yesBtn" style="margin-top:8px">確定' + (isOpen ? "開啟" : "關閉") + '</button> ' +
+'<button class="btn sm alt" id="noBtn" style="margin-top:8px">取消</button>';
+el("yesBtn").onclick = function(){ bar.className = "hide"; bar.innerHTML = ""; runWin(act); };
+el("noBtn").onclick = function(){ bar.className = "hide"; bar.innerHTML = ""; el("winMsg").textContent = "已取消，沒有改動任何設定"; };
+}
+el("openBtn").onclick = function(){ askWin("open"); };
+el("closeBtn").onclick = function(){ askWin("close"); };
+el("winBtn").onclick = loadWin;
+
 el("nextBtn").onclick = function(){ reveal = Math.min(BANK.length, reveal+1); renderBank(); };
 el("resetBtn").onclick = function(){ reveal = 0; renderBank(); };
 
@@ -694,6 +794,7 @@ el("viewS").className = "hide";
 el("tabA").click();
 loadTitle();
 loadStats();
+loadWin();
 } else {
 el("viewS").className = "";
 el("viewA").className = "hide big";
